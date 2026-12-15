@@ -1,0 +1,249 @@
+<title>Kissmet build blueprint</title>
+<meta name="claude:search" content="A build blueprint and roadmap for Kissmet, an astrology-first compatibility and dating app for web, Android and Solana Mobile. It sets out the decision, a 24-week phased timeline, the scoring engine and AI architecture, costs, launch market, risks in the current spec, and a first-week checklist. Reads like a startup product plan or PRD companion.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a co-founder plan to read and act on
+   IDEA a night-sky star chart: phases as constellations along a 24-week horizon
+   PICTURE the roadmap drawn at true time scale across the first screen
+   COLOUR deep wine night ground, rose for the lead, pale moon for text, white reading ground below
+   TYPE DM Serif Display + Inter
+   LAYOUT laptop: title and verdict across the top, roadmap full width beneath; phone: title, roadmap rows stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120a14);--ink:light-dark(#1b1220,#f1e9ee);--mute:light-dark(#5f5266,#b6a6b8);--line:light-dark(#e6dde8,#33223a);--panel:light-dark(#faf6fa,#1b1120);--night:#21102a;--night2:#2d1638;--moon:#f6eef3;--rose:#ff4f86;--rose-ink:light-dark(#c2185b,#ff7aa5);--violet:#9a7bff;--gold:#f2c14e;--warn:light-dark(#fff3e8,#2a1a10);--warn-ink:light-dark(#9a4a00,#ffb26b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:var(--night);color:var(--moon);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.2px 1.2px at 12% 20%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 37% 70%,#fff6 50%,transparent 51%),radial-gradient(1.4px 1.4px at 68% 14%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 86% 58%,#fff5 50%,transparent 51%),radial-gradient(1px 1px at 52% 34%,#fff5 50%,transparent 51%);pointer-events:none}
+.hero .wrap{position:relative}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;letter-spacing:-.01em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+.lede{font-size:17px;color:#e3d3df;margin:14px 0 0;max-width:62ch}
+.verdict{background:var(--night2);border:1px solid #4a2a58;border-radius:10px;padding:18px 20px}
+.verdict b{color:var(--rose)}
+.verdict p{margin:0 0 8px;font-size:15px;color:#e8dbe4}
+.verdict p:last-child{margin:0}
+.who{font-size:13px;color:#bfa9bb;margin:18px 0 0}
+.road{margin-top:34px}
+.scale{display:grid;grid-template-columns:150px repeat(24,minmax(0,1fr));font-size:13px;color:#bfa9bb;border-bottom:1px solid #4a2a58;padding-bottom:6px}
+.scale span{grid-column:span 4}
+.scale span:first-child{grid-column:2 / span 4}
+.row{display:grid;grid-template-columns:150px repeat(24,minmax(0,1fr));align-items:center;padding-block:7px;border-bottom:1px dashed #3c2346}
+.row .lab{font-weight:600;font-size:14px;padding-right:10px}
+.row .lab small{display:block;font-weight:400;color:#bfa9bb;font-size:13px}
+.bar{height:34px;border-radius:17px;display:flex;align-items:center;padding:0 14px;font-size:13px;font-weight:600;color:#1a0b1f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gate{font-size:13px;color:#bfa9bb;margin-top:12px}
+.gate b{color:var(--gold);font-weight:600}
+main .band{padding-block:clamp(28px,4vw,48px)}
+.sec{max-width:1180px;margin:0 auto;border-top:1px solid var(--line);padding-top:28px}
+.sec>h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:6px}
+.sec>.sub{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{font-size:22px;margin-bottom:8px}
+.card p,.card li{font-size:15px}
+.card ul{margin:0;padding-left:18px}
+.card li{margin-bottom:6px}
+p{max-width:72ch}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;align-items:stretch;margin:8px 0 18px}
+.st{position:relative;background:var(--panel);border:1px solid var(--line);padding:14px 14px 14px 16px;margin-right:22px;border-radius:10px}
+.st:not(:last-child)::after{content:"";position:absolute;right:-17px;top:50%;width:12px;height:12px;border-top:2px solid var(--rose-ink);border-right:2px solid var(--rose-ink);transform:translateY(-50%) rotate(45deg)}
+.st:last-child{margin-right:0}
+.st h4{margin:0 0 4px;font-size:15px}
+.st p{margin:0;font-size:14px;color:var(--mute)}
+.st.ai{border-color:var(--rose-ink)}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--rose-ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.risk{background:var(--warn);border-left:4px solid var(--warn-ink);border-radius:0 10px 10px 0;padding:14px 18px;margin-bottom:12px}
+.risk h4{margin:0 0 4px;color:var(--warn-ink);font-size:16px}
+.risk p{margin:0;font-size:15px}
+.risk p+p{margin-top:6px}
+.check{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
+.check li{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--rose)}
+.check .own{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.foot{color:var(--mute);font-size:13px}
+@media(max-width:860px){.top{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.st{margin:0 0 18px}.st:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-15px;transform:translateX(-50%) rotate(135deg)}}
+@media(max-width:640px){.scale{display:none}.row{grid-template-columns:repeat(24,minmax(0,1fr));row-gap:4px}.row .lab{grid-column:1 / -1}.bar{height:28px;font-size:12px;padding:0 10px}table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:600;flex:none}}
+@media(prefers-reduced-motion:no-preference){.bar{animation:grow .7s ease-out both}@keyframes grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Kissmet: what we build, in what order, and why</h1>
+        <p class="lede">An astrology-first compatibility app that turns a reading into real-life scenarios and plain daily actions. We launch it as a compatibility analyser you can use alone, then grow it into a dating app once people are already using it.</p>
+      </div>
+      <div class="verdict">
+        <p><b>Decision:</b> build Kissmet, shelve Aether.</p>
+        <p><b>First release:</b> a web and Android analyser. Enter your details and your crush's, get a report, share the card. No dating pool needed on day one.</p>
+        <p><b>AI:</b> a deterministic scoring engine does the maths. Claude Haiku 5.5 only writes the words, at about $0.002 per report.</p>
+      </div>
+    </div>
+    <p class="who">Blueprint for Nerdy and Vipasana · December 2026 · built from the Kissmet PRD v1.2, the two Aether decks and our chat of 14–15 Dec</p>
+
+    <div class="road" aria-label="24-week roadmap">
+      <div class="scale"><span>Wk 1 · late Dec</span><span>Wk 5 · Jan</span><span>Wk 9 · Feb</span><span>Wk 13 · Mar</span><span>Wk 17 · Apr</span><span>Wk 21 · May</span></div>
+      <div id="rows"></div>
+      <p class="gate"><b>Go / no-go gates:</b> after week 8, 1,000 reports made and at least 20 paid. After week 14, 30% of week-1 users still opening notifications in week 4. We only build the dating pool if both pass.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band"><div class="sec">
+  <h2>What makes it stand out</h2>
+  <p class="sub">You asked this, and Vipasana's answer is the real product: for someone anxious about dating who believes in astrology, Kissmet lowers the fear of picking the wrong person. Co-Star and The Pattern tell you about yourself. Kissmet tells you how this specific person will act with you, and what to do today.</p>
+  <div class="cols">
+    <div class="card"><h3>Real-life scenarios</h3><p>Not "Venus trine Mars". Instead: how they handle conflict, how they text when stressed, what a first date with them looks like. Every reading ends in behaviour.</p></div>
+    <div class="card"><h3>Daily task notifications</h3><p>"Text Tide after 8. Keep it short." One clear action per match per day. This is the habit loop and the thing people pay to unlock.</p></div>
+    <div class="card"><h3>Works before the network exists</h3><p>Most dating apps die waiting for users. Our analyser is useful with one person, because you can read anyone whose birth date you know. That fixes the cold start without fake profiles.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="sec">
+  <h2>How the engine works: maths first, AI last</h2>
+  <p class="sub">Astrology systems are rule-based calculations, so the same inputs must always give the same score. The AI never decides a score. It turns the scores into readable text and short notifications.</p>
+  <div class="flow">
+    <div class="st"><span class="tag">1 · Input</span><h4>Birth data</h4><p>Date, time and place for both people. Optional blood group and palm photo.</p></div>
+    <div class="st"><span class="tag">2 · Calculate</span><h4>Charts</h4><p>Swiss Ephemeris for planet positions; BaZi pillars; numerology; Vedic guna matching.</p></div>
+    <div class="st"><span class="tag">3 · Score</span><h4>Weighted scores</h4><p>Our own rules give 0–100 per system and the five readings, saved as JSON.</p></div>
+    <div class="st ai"><span class="tag">4 · Write</span><h4>Claude Haiku 5.5</h4><p>Turns the JSON into scenarios, the report and daily tasks in our blunt voice.</p></div>
+    <div class="st"><span class="tag">5 · Deliver</span><h4>App and push</h4><p>Report page, share card and a morning notification for each active match.</p></div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h3>Which AI model</h3>
+      <p>You're right that a big model is overkill. Use <b>Claude Haiku 5.5</b> (<code>claude-haiku-5-5</code>), Anthropic's small, cheap model: $0.10 per million input tokens and $0.50 per million output.</p>
+      <ul>
+        <li>Full report (about 4k tokens in, 3k out): about <b>$0.002</b></li>
+        <li>One notification (about 1.5k in, 80 out): about <b>$0.0002</b></li>
+        <li>10,000 users × 3 notifications a day: about <b>$170 a month</b>, or about half that if we generate them overnight with the Batch API</li>
+      </ul>
+      <p>The AI guide chat can also run on Haiku. Only move a feature to Sonnet 5.5 if testing shows Haiku's writing isn't good enough.</p>
+    </div>
+    <div class="card">
+      <h3>Watch out: Swiss Ephemeris licence</h3>
+      <p>The standard astronomy library is licensed under AGPL. If we use it in a closed-source app we must either open-source our server code or buy its professional licence. Decide this before we write the engine, and check the current price on astro.com.</p>
+      <h3 style="margin-top:14px">Add Vedic matching</h3>
+      <p>The PRD prices in rupees. If India is our first market, kundli guna matching (the 36-point score families already use) is a must, and the PRD leaves it out.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="sec">
+  <h2>One codebase for web2 and Solana Mobile</h2>
+  <p class="sub">Vipasana wants both. We get both from one shared codebase, with crypto as an optional payment method, not a requirement. Nobody should need a wallet to find a date.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Layer</th><th>What we use</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Layer">Mobile app</td><td data-l="Use">Expo (React Native)</td><td data-l="Why">One build gives the Android APK for Google Play and the Solana dApp Store, and iOS later.</td></tr>
+      <tr><td data-l="Layer">Web</td><td data-l="Use">Next.js</td><td data-l="Why">Share-card links open a free report preview in the browser, and the web can sell reports outside app-store fees.</td></tr>
+      <tr><td data-l="Layer">Backend</td><td data-l="Use">Supabase (Postgres, auth, storage) + a small Python scoring service</td><td data-l="Why">Python has the best astrology libraries. Supabase gives login, database and file storage without running servers.</td></tr>
+      <tr><td data-l="Layer">AI</td><td data-l="Use">Anthropic API, Claude Haiku 5.5</td><td data-l="Why">Writing only. Same scores in, same tone out.</td></tr>
+      <tr><td data-l="Layer">Payments (web2)</td><td data-l="Use">Stripe, Paystack, Razorpay; Google Play Billing in the Play Store app</td><td data-l="Why">Google requires its own billing for digital goods sold in Play Store apps.</td></tr>
+      <tr><td data-l="Layer">Solana</td><td data-l="Use">Mobile Wallet Adapter, USDC or SKR checkout, .skr handles</td><td data-l="Why">Seeker users pay with a wallet and gift reports to friends' .skr handles. Keep the Aether idea of share cards and gifting.</td></tr>
+      <tr><td data-l="Layer">Notifications</td><td data-l="Use">Expo push + a nightly job</td><td data-l="Why">Generate tomorrow's tasks overnight in one batch, send at each user's local morning.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="sec">
+  <h2>Getting users, and where to start</h2>
+  <p class="sub">You asked whether we'll hire people to chat at first, like some apps do. We shouldn't. Fake profiles and paid chatters are deceptive, they've drawn regulator action against big dating companies, and they get apps pulled from stores. The analyser-first launch removes the need for them.</p>
+  <div class="cols">
+    <div class="card"><h3>Market 1: India, in English</h3><p>Astrology already shapes dating and marriage there, rupee pricing is in the PRD, and Vedic matching is a familiar ritual. Start with metro Gen-Z: Bengaluru, Mumbai, Delhi.</p></div>
+    <div class="card"><h3>Market 2: the Solana crowd</h3><p>Global and online. Seeker owners, Solana Twitter, hackathon communities. Smaller, but early adopters who share things and pay in USDC.</p></div>
+    <div class="card"><h3>How we reach them</h3><ul><li>Share cards made for Reels and TikTok: "we're 31/36 and he still won't text first"</li><li>UGC creators paid per video, not per follower</li><li>Luma "compatibility nights" at Solana meetups</li><li>Brand sponsors once we can show numbers</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="sec">
+  <h2>Five things to change in the PRD before we build</h2>
+  <p class="sub">The idea is good, but these parts would get the app rejected by stores, break privacy law or put users at risk. Each fix keeps the feature's appeal.</p>
+  <div class="risk"><h4>1. Never send a match's menstrual cycle to the other person</h4><p>"Tide is mid-cycle, higher chance they'll be open to sex" shares someone's health data and implies when they'll agree to sex. That is sensitive data under India's DPDP Act and GDPR, and it reads as pressure.</p><p><b>Fix:</b> cycle tracking helps only the person who entered it ("you may have less energy today"). It is never shown to a match.</p></div>
+  <div class="risk"><h4>2. Write the sex section about communication and consent</h4><p>"Initiate, they won't start" tells one person what another will want. Store reviewers and users will read it as unsafe.</p><p><b>Fix:</b> frame it as styles and preferences ("they tend to want to talk first, so ask"). Keep it 18+, behind age confirmation, and shown only for mutual matches.</p></div>
+  <div class="risk"><h4>3. No intimate readings about people who haven't joined</h4><p>Buying a report on a crush is a great hook, but a sex section about someone who never agreed is creepy and a legal risk.</p><p><b>Fix:</b> crush reports cover personality, communication and dates. The intimacy section unlocks only when both people are on Kissmet and have connected.</p></div>
+  <div class="risk"><h4>4. Drop face reading, make palm reading light</h4><p>Scoring people from face photos is biometric data and can bake in racial bias. That's a store-policy and press problem we don't need.</p><p><b>Fix:</b> cut face reading. Keep palm as an opt-in extra, delete the photo after we read it, and give it a low weight.</p></div>
+  <div class="risk"><h4>5. Anonymous chat needs safety tools</h4><p>Anonymous profiles with self-deleting messages are where harassment and catfishing happen, and deleted messages can't be reported.</p><p><b>Fix:</b> 18+ check, block and report, and a report button that keeps a copy of the flagged messages for review before they disappear.</p></div>
+  <p class="foot">Also add a short "for entertainment and reflection" line on every report. It protects us and doesn't hurt the experience.</p>
+</div></section>
+
+<section class="band"><div class="sec">
+  <h2>Why not Aether</h2>
+  <div class="cols">
+    <div class="card"><h3>The problem</h3><p>Selling mystery packs of tokenized stocks with random payouts is gambling and also distributes securities. Both need licences in most countries. The decks' traffic and profit figures are projections we can't check, and "live in 14 days" ignores audits and legal review.</p></div>
+    <div class="card"><h3>What we keep</h3><p>The good ideas carry over: blunt one-line share cards, gifting to .skr handles, Seeker as a launch channel, and the daily ritual of a morning card. Kissmet does all of that without holding anyone's money.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="sec">
+  <h2>Who does what</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Area</th><th>Nerdy</th><th>Vipasana</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Area">Product</td><td data-l="Nerdy">Scoring rules in code, data model</td><td data-l="Vipasana">Which readings matter, the five core readings, final say on scenarios</td></tr>
+      <tr><td data-l="Area">Content</td><td data-l="Nerdy">AI prompts and tests</td><td data-l="Vipasana">Voice guide and 30 sample notifications and scenarios written by hand</td></tr>
+      <tr><td data-l="Area">Build</td><td data-l="Nerdy">App, web, backend, payments, wallet</td><td data-l="Vipasana">Testing every build as a real user</td></tr>
+      <tr><td data-l="Area">Growth</td><td data-l="Nerdy">Share-card generator, analytics</td><td data-l="Vipasana">Creators, Luma events, sponsors, community</td></tr>
+      <tr><td data-l="Area">Money</td><td data-l="Nerdy">Running costs (AI, hosting)</td><td data-l="Vipasana">Budget, Claude and tool subscriptions, pricing tests</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot">On the black and gold look: it fits "compatibility analyser" better than "dating app", which is the positioning we're launching with. Test it against one warmer palette on the first 200 users and keep whichever gets more share-card taps.</p>
+</div></section>
+
+<section class="band"><div class="sec">
+  <h2>This week</h2>
+  <ul class="check" id="todo"></ul>
+  <p class="foot">Ticks are saved in this browser only.</p>
+</div></section>
+</main>
+
+<script>
+{
+const phases=[
+  {n:"0 · Groundwork",d:"Research and spec",s:1,e:2,c:"#c9b3ff",t:"Study Co-Star & Pattern, write scoring rules"},
+  {n:"1 · Analyser MVP",d:"Web + Android",s:3,e:8,c:"#ff4f86",t:"Report for any 2 people, share card, one-time purchase"},
+  {n:"2 · Habit loop",d:"Accounts + premium",s:9,e:14,c:"#ff8fb1",t:"Daily tasks, AI guide, subscription, Seeker release"},
+  {n:"3 · Dating pool",d:"Only if gates pass",s:15,e:22,c:"#f2c14e",t:"Profiles, matching, self-deleting chat, safety"},
+  {n:"4 · Extras",d:"Opt-in add-ons",s:21,e:24,c:"#9a7bff",t:"Palm reading, own-cycle insights"}
+];
+const esc=v=>String(v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const narrow=()=>matchMedia("(max-width:640px)").matches;
+const draw=()=>{
+  const off=narrow()?1:2;
+  document.getElementById("rows").innerHTML=phases.map(p=>`<div class="row"><div class="lab">${esc(p.n)}<small>${esc(p.d)} · wk ${p.s}–${p.e}</small></div><div class="bar" style="grid-column:${p.s+off-1} / ${p.e+off};background:${p.c}" title="${esc(p.t)}">${esc(p.t)}</div></div>`).join("");
+};
+draw();
+const mq=matchMedia("(max-width:640px)");
+mq.addEventListener?mq.addEventListener("change",draw):mq.addListener(draw);
+
+const todo=[
+  ["Both: agree on the five PRD changes above","Both"],
+  ["Pick the first market: India English, or start Solana-first","Both"],
+  ["Download Co-Star and The Pattern, list 10 things to copy and 10 to avoid","Vipasana"],
+  ["Write 30 sample notifications and 3 sample scenarios by hand","Vipasana"],
+  ["Decide on the Swiss Ephemeris licence route","Nerdy"],
+  ["Prototype the engine: one compatibility score for 2 birth dates","Nerdy"],
+  ["Run 10 test reports through Claude Haiku 5.5 and read them together","Nerdy"],
+  ["Set up the repo, Supabase project and an Anthropic API account","Nerdy"]
+];
+let done={};
+try{done=JSON.parse(localStorage.getItem("kissmet-todo")||"{}")}catch(e){done={}}
+document.getElementById("todo").innerHTML=todo.map((t,i)=>`<li><input type="checkbox" id="t${i}" ${done[i]?"checked":""}><label for="t${i}">${esc(t[0])}</label><span class="own">${esc(t[1])}</span></li>`).join("");
+document.getElementById("todo").addEventListener("change",ev=>{
+  const i=ev.target.id.slice(1);done[i]=ev.target.checked;
+  try{localStorage.setItem("kissmet-todo",JSON.stringify(done))}catch(e){}
+});
+}
+</script>

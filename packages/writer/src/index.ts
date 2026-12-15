@@ -1,0 +1,110 @@
+// Turns engine output into report text and daily notifications with Claude Haiku 5.5.
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import type { DailyFacts, Digest } from "@kissmet/engine";
+import { INTIMACY_TASK, NOTIFICATION_TASK, REPORT_TASK, VOICE } from "./voice.js";
+
+export const MODEL = "claude-haiku-5-5";
+
+const Scenario = z.object({
+  area: z.enum(["communication", "conflict", "dates", "stress", "longTerm", "romanceStyle"]),
+  whatHappens: z.string(),
+  whatToDo: z.string(),
+});
+
+const ReportBase = z.object({
+  headline: z.string(),
+  summary: z.string(),
+  readingLines: z.object({
+    luckyCharm: z.string(),
+    marriagePotential: z.string(),
+    soulmate: z.string(),
+    chemistry: z.string(),
+    karmicBond: z.string(),
+  }),
+  systems: z.object({
+    western: z.string(),
+    vedic: z.string(),
+    bazi: z.string(),
+    numerology: z.string(),
+    bloodGroup: z.string(),
+  }),
+  scenarios: z.array(Scenario),
+  practicalTip: z.string(),
+  shareLine: z.string(),
+});
+
+const Intimacy = z.object({
+  initiation: z.string(),
+  pace: z.string(),
+  whatWorks: z.string(),
+  whatDoesnt: z.string(),
+  afterConflict: z.string(),
+  longTerm: z.string(),
+});
+const ReportWithIntimacy = ReportBase.extend({ intimacy: Intimacy });
+
+export type Report = z.infer<typeof ReportBase> & { intimacy?: z.infer<typeof Intimacy> };
+
+export class WriterRefusal extends Error {}
+
+export interface WriterOptions {
+  client?: Anthropic;
+}
+
+function client(opts?: WriterOptions) {
+  return opts?.client ?? new Anthropic();
+}
+
+const system = [{ type: "text" as const, text: VOICE, cache_control: { type: "ephemeral" as const } }];
+
+/**
+ * Full report for a pair. `intimacy` must only be true when both people are on
+ * Kissmet, have connected with each other and both opted in.
+ */
+export async function writeReport(
+  digest: Digest,
+  opts: WriterOptions & { intimacy?: boolean } = {},
+): Promise<Report> {
+  const withIntimacy = opts.intimacy === true;
+  const task = withIntimacy ? `${REPORT_TASK}\n\n${INTIMACY_TASK}` : REPORT_TASK;
+  const response = await client(opts).messages.parse({
+    model: MODEL,
+    max_tokens: 8000,
+    system,
+    output_config: {
+      effort: "medium",
+      format: zodOutputFormat(withIntimacy ? ReportWithIntimacy : ReportBase),
+    },
+    messages: [{ role: "user", content: `${task}\n\n<digest>\n${JSON.stringify(digest)}\n</digest>` }],
+  });
+  if (response.stop_reason === "refusal") throw new WriterRefusal("Model declined to write this report");
+  if (!response.parsed_output) throw new Error(`Report could not be parsed (stop_reason: ${response.stop_reason})`);
+  return response.parsed_output as Report;
+}
+
+const Notification = z.object({ text: z.string() });
+export const MAX_NOTIFICATION_CHARS = 160;
+
+/** One daily task notification about `digest.names.B`, for reader `digest.names.A`. */
+export async function writeNotification(
+  digest: Digest,
+  today: DailyFacts,
+  opts: WriterOptions = {},
+): Promise<string> {
+  const content = `${NOTIFICATION_TASK}\n\nReader: ${digest.names.A}. Match: ${digest.names.B}.\n<digest>\n${JSON.stringify({ readings: digest.readings, themes: digest.themes, bigThree: digest.bigThree })}\n</digest>\n<today>\n${JSON.stringify({ date: today.date, mood: today.mood, talkWindow: today.talkWindow.label, facts: today.facts })}\n</today>`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await client(opts).messages.parse({
+      model: MODEL,
+      max_tokens: 1000,
+      system,
+      output_config: { effort: "low", format: zodOutputFormat(Notification) },
+      messages: [{ role: "user", content: attempt === 0 ? content : `${content}\n\nYour last draft was too long. Stay under 140 characters.` }],
+    });
+    if (response.stop_reason === "refusal") throw new WriterRefusal("Model declined to write this notification");
+    const text = response.parsed_output?.text.trim();
+    if (text && text.length <= MAX_NOTIFICATION_CHARS) return text;
+  }
+  throw new Error("Notification stayed over the length limit after a retry");
+}

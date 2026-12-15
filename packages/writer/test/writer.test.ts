@@ -1,0 +1,57 @@
+// Writer logic tests with a fake client: no network, no API key.
+import { describe, expect, it } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
+import { compatibility, dailyFacts, digest } from "@kissmet/engine";
+import { MODEL, WriterRefusal, writeNotification, writeReport } from "../src/index.js";
+
+const d = digest(compatibility(
+  { name: "Ember", birth: { date: "1999-03-21", time: "07:45", tz: "Africa/Lagos", lat: 6.52, lon: 3.38 } },
+  { name: "Tide", birth: { date: "1997-11-02", time: "22:10", tz: "Asia/Kolkata", lat: 12.97, lon: 77.59 } },
+));
+const today = dailyFacts(compatibility(
+  { name: "Ember", birth: { date: "1999-03-21", tz: "Africa/Lagos" } },
+  { name: "Tide", birth: { date: "1997-11-02", tz: "Asia/Kolkata" } },
+).B.chart, "2026-12-16", "Africa/Lagos");
+
+function fake(responses: object[]) {
+  const calls: any[] = [];
+  const client = { messages: { parse: async (req: any) => { calls.push(req); return responses[calls.length - 1]; } } };
+  return { client: client as unknown as Anthropic, calls };
+}
+
+describe("writeReport", () => {
+  it("uses Haiku 5.5, sends the digest and leaves intimacy out by default", async () => {
+    const { client, calls } = fake([{ stop_reason: "end_turn", parsed_output: { headline: "h" } }]);
+    await writeReport(d, { client });
+    expect(calls[0].model).toBe(MODEL);
+    expect(calls[0].messages[0].content).toContain('"Ember"');
+    expect(calls[0].messages[0].content).not.toContain("intimacy reading");
+    expect(JSON.stringify(calls[0].output_config.format)).not.toContain("afterConflict");
+  });
+  it("adds the intimacy section only when asked", async () => {
+    const { client, calls } = fake([{ stop_reason: "end_turn", parsed_output: { headline: "h" } }]);
+    await writeReport(d, { client, intimacy: true });
+    expect(JSON.stringify(calls[0].output_config.format)).toContain("afterConflict");
+  });
+  it("surfaces refusals as WriterRefusal", async () => {
+    const { client } = fake([{ stop_reason: "refusal", parsed_output: null }]);
+    await expect(writeReport(d, { client })).rejects.toBeInstanceOf(WriterRefusal);
+  });
+});
+
+describe("writeNotification", () => {
+  it("retries once when the text is too long", async () => {
+    const { client, calls } = fake([
+      { stop_reason: "end_turn", parsed_output: { text: "x".repeat(300) } },
+      { stop_reason: "end_turn", parsed_output: { text: "Text Tide after 8pm. Keep it short." } },
+    ]);
+    expect(await writeNotification(d, today, { client })).toBe("Text Tide after 8pm. Keep it short.");
+    expect(calls).toHaveLength(2);
+    expect(calls[1].messages[0].content).toContain("too long");
+  });
+  it("never sends cycle or health data to the model", async () => {
+    const { client, calls } = fake([{ stop_reason: "end_turn", parsed_output: { text: "ok" } }]);
+    await writeNotification(d, today, { client });
+    expect(calls[0].messages[0].content).not.toMatch(/cycle|period|luteal/i);
+  });
+});
