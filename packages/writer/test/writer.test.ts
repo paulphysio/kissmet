@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import { compatibility, dailyFacts, digest } from "@kissmet/engine";
-import { answerQuestion, MODEL, NotAPalm, readPalm, WriterRefusal, writeNotification, writeReport } from "../src/index";
+import { answerQuestion, MODEL, NotAFace, NotAPalm, readFace, readPalm, WriterRefusal, writeNotification, writeReport } from "../src/index";
 
 const d = digest(compatibility(
   { name: "Ember", birth: { date: "1999-03-21", time: "07:45", tz: "Africa/Lagos", lat: 6.52, lon: 3.38 } },
@@ -93,5 +93,25 @@ describe("readPalm", () => {
     await expect(readPalm("QUJD", "image/jpeg", "E", fake([{ stop_reason: "refusal", parsed_output: null }])))
       .rejects.toBeInstanceOf(WriterRefusal);
     await expect(readPalm("x".repeat(1_500_001), "image/jpeg", "E", fake([]))).rejects.toThrow("too large");
+  });
+});
+
+describe("readFace", () => {
+  const f = { seen: "s", meaning: "m" };
+  const out = { isFace: true, element: "water", shape: f, brows: f, eyes: f, nose: f, lips: f, verdict: "v", tip: "t" };
+  it("sends the selfie with the face rules and drops isFace", async () => {
+    const { client, calls } = fake([{ stop_reason: "end_turn", parsed_output: out }]);
+    const r = await readFace("QUJD", "image/jpeg", "Ember", { client });
+    expect(r).not.toHaveProperty("isFace");
+    expect(r.element).toBe("water");
+    const text: string = calls[0].messages[0].content[1].text;
+    expect(text).toContain("Never comment on attractiveness");
+    expect(text).toContain("Ember");
+  });
+  it("rejects non-faces and refusals", async () => {
+    await expect(readFace("QUJD", "image/jpeg", "E", fake([{ stop_reason: "end_turn", parsed_output: { ...out, isFace: false } }])))
+      .rejects.toBeInstanceOf(NotAFace);
+    await expect(readFace("QUJD", "image/jpeg", "E", fake([{ stop_reason: "refusal", parsed_output: null }])))
+      .rejects.toBeInstanceOf(WriterRefusal);
   });
 });

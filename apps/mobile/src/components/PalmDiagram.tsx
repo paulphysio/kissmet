@@ -26,17 +26,18 @@ export const LINE_PATHS: Record<PalmLineKey, string> = {
 const ORDER: PalmLineKey[] = ["heart", "head", "life", "fate"];
 const LEN = 200; // longer than any line, so the dash hides it fully
 
-function TracedLine({ d, delay }: { d: string; delay: number }) {
-  const [v] = useState(() => new Animated.Value(LEN));
+/** A path that draws itself in gold. `len` must be at least the path length. */
+export function TracedPath({ d, delay, len = LEN, width = 3.2 }: { d: string; delay: number; len?: number; width?: number }) {
+  const [v] = useState(() => new Animated.Value(len));
   const reduced = useReducedMotion();
   useEffect(() => {
-    v.setValue(reduced ? 0 : LEN);
+    v.setValue(reduced ? 0 : len);
     if (reduced) return;
     const a = Animated.timing(v, { toValue: 0, duration: 1100, delay, easing: Easing.inOut(Easing.cubic), useNativeDriver: false });
     a.start();
     return () => a.stop();
-  }, [v, delay, reduced, d]);
-  return <AnimatedPath d={d} stroke={C.gold} strokeWidth={3.2} strokeLinecap="round" fill="none" strokeDasharray={`${LEN} ${LEN}`} strokeDashoffset={v} />;
+  }, [v, delay, reduced, d, len]);
+  return <AnimatedPath d={d} stroke={C.gold} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray={`${len} ${len}`} strokeDashoffset={v} />;
 }
 
 export function PalmDiagram({ highlight = "all", size = 200 }: { highlight?: PalmLineKey | "all" | null; size?: number }) {
@@ -47,7 +48,7 @@ export function PalmDiagram({ highlight = "all", size = 200 }: { highlight?: Pal
       <G opacity={0.28}>
         {ORDER.map((k) => <Path key={k} d={LINE_PATHS[k]} stroke={C.ink} strokeWidth={1.6} strokeLinecap="round" fill="none" />)}
       </G>
-      {lit.map((k, i) => <TracedLine key={`${k}-${highlight}`} d={LINE_PATHS[k]} delay={150 + i * 450} />)}
+      {lit.map((k, i) => <TracedPath key={`${k}-${highlight}`} d={LINE_PATHS[k]} delay={150 + i * 450} />)}
     </Svg>
   );
 }

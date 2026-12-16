@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { DailyFacts, Digest } from "@kissmet/engine";
-import { CHAT_TASK, INTIMACY_TASK, NOTIFICATION_TASK, PALM_TASK, REPORT_TASK, VOICE } from "./voice";
+import { CHAT_TASK, FACE_TASK, INTIMACY_TASK, NOTIFICATION_TASK, PALM_TASK, REPORT_TASK, VOICE } from "./voice";
 
 export const MODEL = "claude-haiku-5-5";
 
@@ -159,6 +159,30 @@ export type PalmMediaType = "image/jpeg" | "image/png" | "image/webp";
 /** Largest base64 image accepted (about 1.1 MB of image data). */
 export const MAX_PALM_BASE64 = 1_500_000;
 
+/** Sends one image with a task and returns the parsed output. */
+async function readImage<T extends z.ZodType>(
+  schema: T, task: string, imageBase64: string, mediaType: PalmMediaType, name: string, opts: WriterOptions,
+): Promise<z.infer<T>> {
+  if (!imageBase64 || imageBase64.length > MAX_PALM_BASE64) throw new Error("Image missing or too large");
+  const response = await client(opts).messages.parse({
+    model: MODEL,
+    max_tokens: 2000,
+    system,
+    output_config: { effort: "low", format: zodOutputFormat(schema) },
+    messages: [{
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: mediaType, data: imageBase64 } },
+        { type: "text", text: `${task}\n\nThe reader's name is ${name.trim().slice(0, 20) || "the reader"}.` },
+      ],
+    }],
+  });
+  if (response.stop_reason === "refusal") throw new WriterRefusal("Model declined to read this image");
+  const out = response.parsed_output;
+  if (!out) throw new Error(`Image reading could not be parsed (stop_reason: ${response.stop_reason})`);
+  return out as z.infer<T>;
+}
+
 /** Reads a palm photo. Throws NotAPalm when the image isn't a clear open palm. */
 export async function readPalm(
   imageBase64: string,
@@ -166,24 +190,30 @@ export async function readPalm(
   name: string,
   opts: WriterOptions = {},
 ): Promise<PalmReading> {
-  if (!imageBase64 || imageBase64.length > MAX_PALM_BASE64) throw new Error("Image missing or too large");
-  const response = await client(opts).messages.parse({
-    model: MODEL,
-    max_tokens: 2000,
-    system,
-    output_config: { effort: "low", format: zodOutputFormat(PalmOut) },
-    messages: [{
-      role: "user",
-      content: [
-        { type: "image", source: { type: "base64", media_type: mediaType, data: imageBase64 } },
-        { type: "text", text: `${PALM_TASK}\n\nThe hand belongs to ${name.trim().slice(0, 20) || "the reader"}.` },
-      ],
-    }],
-  });
-  if (response.stop_reason === "refusal") throw new WriterRefusal("Model declined to read this palm");
-  const out = response.parsed_output;
-  if (!out) throw new Error(`Palm reading could not be parsed (stop_reason: ${response.stop_reason})`);
-  if (!out.isPalm) throw new NotAPalm("Not a clear palm");
-  const { isPalm: _ignored, ...reading } = out;
+  const { isPalm, ...reading } = await readImage(PalmOut, PALM_TASK, imageBase64, mediaType, name, opts);
+  if (!isPalm) throw new NotAPalm("Not a clear palm");
+  return reading;
+}
+
+const FaceFeature = z.object({ seen: z.string(), meaning: z.string() });
+const FaceOut = z.object({
+  isFace: z.boolean(),
+  element: z.enum(["wood", "fire", "earth", "metal", "water"]),
+  shape: FaceFeature, brows: FaceFeature, eyes: FaceFeature, nose: FaceFeature, lips: FaceFeature,
+  verdict: z.string(),
+  tip: z.string(),
+});
+export type FaceReading = Omit<z.infer<typeof FaceOut>, "isFace">;
+export class NotAFace extends Error {}
+
+/** Reads the reader's own selfie with Chinese face reading. Throws NotAFace for anything that isn't one clear adult face. */
+export async function readFace(
+  imageBase64: string,
+  mediaType: PalmMediaType,
+  name: string,
+  opts: WriterOptions = {},
+): Promise<FaceReading> {
+  const { isFace, ...reading } = await readImage(FaceOut, FACE_TASK, imageBase64, mediaType, name, opts);
+  if (!isFace) throw new NotAFace("Not one clear face");
   return reading;
 }

@@ -2,11 +2,11 @@
 // The app sends both people's birth details and a question; the server
 // recomputes the match with the engine (so nobody can feed it made-up facts),
 // then asks Claude Haiku for a short answer. The API key never leaves here.
-// POST /palm reads one palm photo. The photo is passed straight to Claude and
-// never stored or logged here.
+// POST /palm reads one palm photo, POST /face one selfie. Photos are passed
+// straight to Claude and never stored or logged here.
 import Anthropic from "@anthropic-ai/sdk";
 import { compatibility, dailyFacts, digest } from "@kissmet/engine";
-import { answerQuestion, MAX_PALM_BASE64, MAX_QUESTION_CHARS, NotAPalm, readPalm, WriterRefusal } from "@kissmet/writer";
+import { answerQuestion, MAX_PALM_BASE64, MAX_QUESTION_CHARS, NotAFace, NotAPalm, readFace, readPalm, WriterRefusal } from "@kissmet/writer";
 import { z } from "zod";
 
 interface Env {
@@ -39,7 +39,7 @@ const Body = z.object({
   tz: Tz,
 });
 
-const PalmBody = z.object({
+const ImageBody = z.object({
   name: z.string().trim().min(1).max(20),
   image: z.string().min(100).max(MAX_PALM_BASE64).regex(/^[A-Za-z0-9+/=]+$/),
   mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
@@ -52,7 +52,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (req.method === "GET" && url.pathname === "/") return json({ ok: true, service: "kissmet-chat" });
-    const route = req.method === "POST" && (url.pathname === "/ask" || url.pathname === "/palm") ? url.pathname : null;
+    const route = req.method === "POST" && ["/ask", "/palm", "/face"].includes(url.pathname) ? url.pathname : null;
     if (!route) return json({ error: "Not found" }, 404);
     if (!env.ANTHROPIC_API_KEY) return json({ error: "Server is missing its API key" }, 500);
 
@@ -61,7 +61,7 @@ export default {
       return json({ error: "Too many questions. Try again in a minute." }, 429);
     }
 
-    if (route === "/palm") return palm(req, env);
+    if (route === "/palm" || route === "/face") return image(req, env, route);
 
     if (Number(req.headers.get("content-length") ?? 0) > 8000) return json({ error: "Request too large" }, 413);
     let body: z.infer<typeof Body>;
@@ -90,26 +90,29 @@ export default {
   },
 };
 
-async function palm(req: Request, env: Env): Promise<Response> {
+async function image(req: Request, env: Env, route: "/palm" | "/face"): Promise<Response> {
   if (Number(req.headers.get("content-length") ?? 0) > MAX_PALM_BASE64 + 2000) return json({ error: "That photo is too large." }, 413);
-  let body: z.infer<typeof PalmBody>;
+  let body: z.infer<typeof ImageBody>;
   try {
-    body = PalmBody.parse(await req.json());
+    body = ImageBody.parse(await req.json());
   } catch {
     return json({ error: "Bad request" }, 400);
   }
   try {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-    const reading = await readPalm(body.image, body.mediaType, body.name, { client });
+    const reading = route === "/palm"
+      ? await readPalm(body.image, body.mediaType, body.name, { client })
+      : await readFace(body.image, body.mediaType, body.name, { client });
     return json({ reading });
   } catch (e) {
     if (e instanceof NotAPalm) return json({ error: "That doesn't look like a clear open palm. Try again in good light, palm flat and filling the frame." }, 422);
+    if (e instanceof NotAFace) return json({ error: "I need one clear face looking at the camera, in good light. Only selfies of yourself." }, 422);
     if (e instanceof WriterRefusal) return json({ error: "I can't read that photo. Try another one." }, 422);
     if (e instanceof Anthropic.APIError) {
       console.error("anthropic", e.status, e.message);
       return json({ error: e.status === 429 ? "Busy right now. Try again shortly." : "The reader is unavailable right now." }, 503);
     }
-    console.error("palm failed", e instanceof Error ? e.message : "unknown");
+    console.error(route, "failed", e instanceof Error ? e.message : "unknown");
     return json({ error: "Something went wrong." }, 500);
   }
 }

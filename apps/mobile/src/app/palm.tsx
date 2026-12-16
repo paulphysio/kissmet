@@ -5,13 +5,12 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as ImagePicker from "expo-image-picker";
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import type { Element } from "@kissmet/engine";
 import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success, tap, thud, useReducedMotion } from "@/components/motion";
 import { Divider, Inlay, Rosette } from "@/components/Ornament";
 import { PalmDiagram } from "@/components/PalmDiagram";
 import { CHAT_URL, ChatError, FREE_PER_DAY, readPalmPhoto, usedToday } from "@/lib/chat";
+import { getPhoto } from "@/lib/photo";
 import { guidedReading, HAND, LINES, PALM_QUESTIONS, type PalmAnswers, type PalmReading, type SavedPalm } from "@/lib/palm";
 import { getMeProfile, getProfile, savePalm, useProfiles } from "@/lib/profiles";
 import { C, F } from "@/lib/theme";
@@ -61,20 +60,11 @@ export default function Palm() {
   const photo = async (camera: boolean) => {
     setError("");
     try {
-      if (camera) {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) { setError("Camera access is off. You can switch it on in Settings, or choose a photo instead."); return; }
-      }
-      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.9 };
-      const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-      if (res.canceled || !res.assets?.[0]) return;
+      const img = await getPhoto(camera ? "camera" : "library");
+      if (!img) return;
       thud();
       setPhase("reading");
-      // Shrink before sending: smaller upload, and the reader doesn't need more.
-      const ref = await ImageManipulator.manipulate(res.assets[0].uri).resize({ width: 1024 }).renderAsync();
-      const img = await ref.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
-      if (!img.base64) throw new ChatError("Couldn't prepare that photo. Try another one.");
-      finish(await readPalmPhoto(saved.draft.name, img.base64), "photo");
+      finish(await readPalmPhoto(saved.draft.name, img), "photo");
     } catch (e) {
       setError(e instanceof ChatError ? e.message : "Couldn't read that photo. Try another one.");
       setPhase("photo");

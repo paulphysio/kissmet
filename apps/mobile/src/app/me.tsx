@@ -13,6 +13,7 @@ import { goToThem, toPerson } from "@/lib/pair";
 import { getMeProfile, getProfile, saveProfile, useProfiles, type SavedProfile } from "@/lib/profiles";
 import { cardOfTheDay, type Card } from "@/lib/tarot";
 import { HAND } from "@/lib/palm";
+import { FACE } from "@/lib/face";
 import { witchReading } from "@/lib/witch";
 import { C, F } from "@/lib/theme";
 
@@ -222,6 +223,28 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
             <>
               <Text style={s.body}>{isMe ? "Your hand shape and four lines: heart, head, life and fate." : `${p.name}'s hand shape and four lines, with their OK.`}</Text>
               <Text style={s.linkText}>Read {isMe ? "your" : "their"} palm ›</Text>
+            </>
+          )}
+        </PressableScale>
+      </FadeIn>
+
+      <FadeIn delay={next()}>
+        <PressableScale
+          onPress={() => router.push({ pathname: "/face", params: isMe ? {} : { id: saved.id } })}
+          style={[s.card, saved.face ? s.witchy : s.invite]}
+          accessibilityLabel={saved.face ? "Open the face reading" : "Read the face"}
+        >
+          <Text style={s.secTitle}>Face reading</Text>
+          {saved.face ? (
+            <>
+              <Text style={s.label}>{FACE[saved.face.reading.element].title}</Text>
+              <Text style={s.body}>{saved.face.reading.verdict}</Text>
+              <Text style={s.linkText}>See every feature ›</Text>
+            </>
+          ) : (
+            <>
+              <Text style={s.body}>{isMe ? "Chinese face reading: your face element and what your features say about you." : `${p.name}'s face element and features, answered by you, with their OK.`}</Text>
+              <Text style={s.linkText}>Read {isMe ? "your" : "their"} face ›</Text>
             </>
           )}
         </PressableScale>

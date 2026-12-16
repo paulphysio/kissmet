@@ -5,6 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { PersonDraft } from "@/components/PersonForm";
 import type { QuizAnswers } from "@/lib/witch";
 import type { SavedPalm } from "@/lib/palm";
+import type { SavedFace } from "@/lib/face";
 
 export interface SavedProfile {
   id: string;
@@ -12,6 +13,7 @@ export interface SavedProfile {
   isMe: boolean;
   quiz?: QuizAnswers;
   palm?: SavedPalm;
+  face?: SavedFace;
   updated: number;
 }
 
@@ -68,6 +70,11 @@ export function saveQuiz(id: string, quiz: QuizAnswers) {
 
 export function savePalm(id: string, palm: SavedPalm) {
   list = list.map((p) => (p.id === id ? { ...p, palm, updated: Date.now() } : p));
+  persist();
+}
+
+export function saveFace(id: string, face: SavedFace) {
+  list = list.map((p) => (p.id === id ? { ...p, face, updated: Date.now() } : p));
   persist();
 }
 
