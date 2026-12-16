@@ -1,14 +1,15 @@
 // Three-step flow: intro → you → them. Each step slides in from the side
 // it comes from; the starfield stays put behind them.
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { emptyPerson, PersonForm, personValid, type PersonDraft } from "@/components/PersonForm";
 import { FadeIn, PressableScale, Starfield, thud, useReducedMotion } from "@/components/motion";
 import { Orbit } from "@/components/Orbit";
-import { setPair, toPerson } from "@/lib/pair";
-import { C } from "@/lib/theme";
+import { Divider, Inlay } from "@/components/Ornament";
+import { getMe, setPair, takeJump, toPerson } from "@/lib/pair";
+import { C, F } from "@/lib/theme";
 
 type Step = 0 | 1 | 2;
 
@@ -49,8 +50,23 @@ export default function Home() {
   const goTo = (next: Step) => {
     setDir(next > step ? 1 : -1);
     setTried(false);
+    // Reuse "Know yourself" details for step one when the form is still empty.
+    const me = getMe();
+    if (next >= 1 && me && !a.name && !a.date) setA(me);
     setStep(next);
   };
+
+  // Coming back from Know yourself with "Read a match": skip straight to them.
+  useFocusEffect(
+    useCallback(() => {
+      if (!takeJump()) return;
+      const me = getMe();
+      if (me) setA(me);
+      setDir(1);
+      setTried(false);
+      setStep(2);
+    }, []),
+  );
 
   const next = () => {
     const current = step === 1 ? a : b;
@@ -64,6 +80,7 @@ export default function Home() {
 
   return (
     <View style={s.root}>
+      <Inlay />
       <Starfield />
       <ScrollView
         contentContainerStyle={[s.page, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 + kb }]}
@@ -74,12 +91,16 @@ export default function Home() {
             <View style={s.hero}>
               <FadeIn delay={100}><Orbit size={210} /></FadeIn>
               <FadeIn delay={300}><Text style={s.brand}>Kissmet</Text></FadeIn>
+              <FadeIn delay={380}><Divider style={{ width: 180 }} /></FadeIn>
               <FadeIn delay={450}>
-                <Text style={s.tag}>Four systems of astrology. One honest answer about the two of you.</Text>
+                <Text style={s.tag}>Four ancient systems. One honest answer about the two of you.</Text>
               </FadeIn>
               <FadeIn delay={650} style={s.ctaWrap}>
-                <PressableScale onPress={() => goTo(1)} style={s.cta} accessibilityLabel="Start a reading">
-                  <Text style={s.ctaText}>Start a reading</Text>
+                <PressableScale onPress={() => goTo(1)} style={s.cta} accessibilityLabel="Read a match">
+                  <Text style={s.ctaText}>Read a match</Text>
+                </PressableScale>
+                <PressableScale onPress={() => router.push("/me")} style={s.ghost} accessibilityLabel="Know yourself">
+                  <Text style={s.ghostText}>Know yourself</Text>
                 </PressableScale>
               </FadeIn>
               <FadeIn delay={800}>
@@ -123,9 +144,9 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   page: { paddingHorizontal: 16, flexGrow: 1 },
   hero: { alignItems: "center", paddingTop: 48, gap: 14 },
-  brand: { color: C.ink, fontSize: 46, fontWeight: "800", letterSpacing: -1, textAlign: "center", marginTop: 8 },
-  tag: { color: C.mute, fontSize: 17, lineHeight: 24, textAlign: "center", paddingHorizontal: 12 },
-  ctaWrap: { alignSelf: "stretch", marginTop: 18 },
+  brand: { color: C.gold, fontSize: 44, fontFamily: F.displayBold, letterSpacing: 3, textAlign: "center", marginTop: 8 },
+  tag: { color: C.ink, fontSize: 21, lineHeight: 27, fontFamily: F.serif, textAlign: "center", paddingHorizontal: 12 },
+  ctaWrap: { alignSelf: "stretch", marginTop: 18, gap: 10 },
   fine: { color: C.mute, fontSize: 12, textAlign: "center", opacity: 0.8, paddingHorizontal: 24 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
@@ -134,9 +155,11 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.cardEdge },
   dotOn: { backgroundColor: C.rose },
   dotNow: { width: 24 },
-  h1: { color: C.ink, fontSize: 32, fontWeight: "800", letterSpacing: -0.5 },
-  lede: { color: C.mute, fontSize: 15, lineHeight: 21, marginTop: 6, marginBottom: 16 },
+  h1: { color: C.ink, fontSize: 28, fontFamily: F.displayBold },
+  lede: { color: C.mute, fontSize: 18, lineHeight: 24, fontFamily: F.serif, marginTop: 6, marginBottom: 16 },
   err: { color: C.warn, fontSize: 14, marginTop: 12 },
   cta: { backgroundColor: C.rose, borderRadius: 16, paddingVertical: 17, alignItems: "center" },
-  ctaText: { color: "#1a0b1f", fontSize: 17, fontWeight: "800" },
+  ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },
+  ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 16, alignItems: "center", backgroundColor: "rgba(21,19,27,0.6)" },
+  ghostText: { color: C.gold, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
 });

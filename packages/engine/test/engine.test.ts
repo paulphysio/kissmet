@@ -138,3 +138,27 @@ describe("dosha cancellation", () => {
     expect(c.systems.vedic.doshas).toContain("Bhakoot dosha (cancelled: both rashis ruled by Mars)");
   });
 });
+
+describe("profile", async () => {
+  const { profile } = await import("../src/profile");
+  it("finds the big three, day birth and a witch type", () => {
+    // 19 Aug 1987, 11:00 in Delhi: Sun Leo, Moon Gemini, Scorpio rising, daytime.
+    const p = profile("V", { date: "1987-08-19", time: "11:00", tz: "Asia/Kolkata", lat: 28.61, lon: 77.21 });
+    expect(p.bigThree).toEqual({ sun: "Leo", moon: "Gemini", rising: "Scorpio" });
+    expect(p.dayBirth).toBe(true);
+    expect(p.witch.light).toBe("day");
+    expect(p.vedic.nakshatra).toBe("Mrigashira");
+    expect(Object.values(p.elements).reduce((s, x) => s + x, 0)).toBe(11);
+  });
+  it("leaves rising and light out without a birth time", () => {
+    const p = profile("P", { date: "2000-12-07", tz: "Africa/Lagos" });
+    expect(p.bigThree.rising).toBeUndefined();
+    expect(p.dayBirth).toBeUndefined();
+    expect(p.witch.light).toBe("unknown");
+    expect(p.caveats.length).toBe(1);
+  });
+  it("calls a midnight birth a night birth", () => {
+    const p = profile("N", { date: "2000-12-07", time: "00:30", tz: "Africa/Lagos", lat: 6.45, lon: 3.4 });
+    expect(p.dayBirth).toBe(false);
+  });
+});

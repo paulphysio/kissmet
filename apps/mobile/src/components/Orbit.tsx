@@ -38,7 +38,7 @@ export function Orbit({ size = 180, speed = 6000 }: { size?: number; speed?: num
 }
 
 const s = StyleSheet.create({
-  ring: { position: "absolute", borderWidth: 1, borderColor: "rgba(242,193,78,0.35)", borderStyle: "dashed" },
+  ring: { position: "absolute", borderWidth: 1, borderColor: "rgba(212,175,98,0.4)", borderStyle: "dashed" },
   core: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.gold },
   body: { position: "absolute", shadowOpacity: 0.9, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
 });

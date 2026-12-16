@@ -165,7 +165,6 @@ export function Starfield({ count = 46 }: { count?: number }) {
   });
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <View style={sk.glow} />
       {stars.map((s, i) =>
         reduced ? (
           <View key={i} style={{ position: "absolute", left: s.fx * width, top: s.fy * height, width: s.size, height: s.size, borderRadius: s.size, backgroundColor: "#fff", opacity: 0.5 }} />
@@ -182,5 +181,4 @@ const sk = StyleSheet.create({
   head: { flexDirection: "row", justifyContent: "space-between", marginBottom: 2 },
   track: { height: 8, borderRadius: 4, backgroundColor: C.bg, overflow: "hidden" },
   fill: { height: 8, width: "100%", borderRadius: 4 },
-  glow: { position: "absolute", top: -160, alignSelf: "center", width: 420, height: 420, borderRadius: 210, backgroundColor: "rgba(255,79,134,0.07)" },
 });

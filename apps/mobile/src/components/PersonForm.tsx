@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { type City, label } from "@/lib/cities";
 import { awaitCity } from "@/lib/cityPick";
 import { PressableScale, tap } from "@/components/motion";
-import { C } from "@/lib/theme";
+import { C, F } from "@/lib/theme";
 
 export type Blood = "A" | "B" | "AB" | "O";
 export interface PersonDraft {
@@ -132,7 +132,7 @@ export function PersonForm({ value, onChange, showErrors, namePlaceholder }: {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: "rgba(33,17,39,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
+  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
   field: { color: C.mute, fontSize: 13, marginTop: 8 },
   opt: { color: C.mute, fontSize: 12, opacity: 0.8 },
   input: { backgroundColor: C.bg, color: C.ink, borderColor: C.cardEdge, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, minHeight: 48 },
@@ -149,5 +149,5 @@ const s = StyleSheet.create({
   chip: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 10, minWidth: 56, alignItems: "center" },
   chipOn: { backgroundColor: C.rose, borderColor: C.rose },
   chipText: { color: C.ink, fontSize: 15 },
-  chipTextOn: { color: "#1a0b1f", fontWeight: "700" },
+  chipTextOn: { color: C.onAccent, fontFamily: F.display },
 });

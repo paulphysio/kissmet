@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { CountUp, useReducedMotion } from "@/components/motion";
-import { C } from "@/lib/theme";
+import { C, F } from "@/lib/theme";
 
 const R = 78;
 
@@ -50,9 +50,9 @@ export function MergingCircles({ a, b, score }: { a: string; b: string; score: n
 const s = StyleSheet.create({
   stage: { height: R * 2 + 24, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   circle: { position: "absolute", width: R * 2, height: R * 2, borderRadius: R, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
-  a: { backgroundColor: "rgba(255,79,134,0.55)" },
-  b: { backgroundColor: "rgba(154,123,255,0.55)" },
-  name: { color: C.ink, fontSize: 15, fontWeight: "700", maxWidth: R },
+  a: { backgroundColor: "rgba(212,175,98,0.42)" },
+  b: { backgroundColor: "rgba(91,128,214,0.5)" },
+  name: { color: C.ink, fontSize: 15, fontFamily: F.display, maxWidth: R },
   score: { position: "absolute", backgroundColor: C.bg, borderRadius: 32, width: 64, height: 64, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: C.gold },
-  num: { color: C.gold, fontSize: 24, fontWeight: "800" },
+  num: { color: C.gold, fontSize: 24, fontFamily: F.displayBold },
 });

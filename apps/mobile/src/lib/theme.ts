@@ -1,14 +1,26 @@
+// Noir, antique gold and a touch of cosmic blue. Token names stay stable so
+// screens don't care about the palette: `rose` is the primary accent (gold),
+// `violet` the second person's colour (cosmic blue).
 export const C = {
-  bg: "#140a18",
-  card: "#211127",
-  cardEdge: "#3a2142",
-  ink: "#f6eef3",
-  mute: "#b9a5b8",
-  rose: "#ff4f86",
-  gold: "#f2c14e",
-  violet: "#9a7bff",
-  good: "#7ee0a8",
-  warn: "#ffb26b",
+  bg: "#0b0a0f",
+  card: "#15131b",
+  cardEdge: "#3b3222",
+  ink: "#efe6d2",
+  mute: "#a59c8a",
+  rose: "#d4af62",
+  gold: "#f0d595",
+  violet: "#5b80d6",
+  blue: "#1b2a55",
+  good: "#9fd3a8",
+  warn: "#e8a15f",
+  onAccent: "#14110a",
+};
+
+/** Cinzel for headings and numbers, Cormorant italic for incantations. Body stays system. */
+export const F = {
+  display: "Cinzel_600SemiBold",
+  displayBold: "Cinzel_700Bold",
+  serif: "CormorantGaramond_500Medium_Italic",
 };
 
 export const verdict = (score: number) =>

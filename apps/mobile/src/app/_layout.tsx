@@ -1,8 +1,16 @@
+import { View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { C } from "@/lib/theme";
+import { useFonts } from "expo-font";
+import { Cinzel_600SemiBold, Cinzel_700Bold } from "@expo-google-fonts/cinzel";
+import { CormorantGaramond_500Medium_Italic } from "@expo-google-fonts/cormorant-garamond";
+import { C, F } from "@/lib/theme";
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({ Cinzel_600SemiBold, Cinzel_700Bold, CormorantGaramond_500Medium_Italic });
+  // A blank noir frame while fonts load; on error, fall through to system fonts.
+  if (!loaded && !error) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+
   return (
     <>
       <StatusBar style="light" />
@@ -14,6 +22,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" />
+        <Stack.Screen name="me" />
         <Stack.Screen name="result" options={{ animation: "fade" }} />
         <Stack.Screen
           name="city"
@@ -24,6 +33,7 @@ export default function RootLayout() {
             title: "Birth city",
             headerStyle: { backgroundColor: C.bg },
             headerTintColor: C.ink,
+            headerTitleStyle: { fontFamily: F.display },
             headerShadowVisible: false,
           }}
         />

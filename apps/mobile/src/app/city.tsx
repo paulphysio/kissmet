@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type City, citiesLoaded, label, loadCities, POPULAR, searchCities } from "@/lib/cities";
 import { deliverCity } from "@/lib/cityPick";
 import { afterPaint, FadeIn, SkeletonBlock, tap } from "@/components/motion";
-import { C } from "@/lib/theme";
+import { C, F } from "@/lib/theme";
 
 export default function CityPicker() {
   const insets = useSafeAreaInsets();
@@ -101,7 +101,7 @@ const s = StyleSheet.create({
   clearText: { color: C.ink, fontSize: 18, lineHeight: 20 },
   section: { color: C.mute, fontSize: 13, fontWeight: "600", paddingHorizontal: 16, paddingVertical: 8 },
   row: { paddingHorizontal: 16, paddingVertical: 12, borderBottomColor: C.cardEdge, borderBottomWidth: StyleSheet.hairlineWidth },
-  name: { color: C.ink, fontSize: 16, fontWeight: "600" },
+  name: { color: C.ink, fontSize: 16, fontFamily: F.display },
   sub: { color: C.mute, fontSize: 13, marginTop: 2 },
   empty: { color: C.mute, fontSize: 14, padding: 16, lineHeight: 20 },
   skeleton: { paddingHorizontal: 16, gap: 18, paddingTop: 12 },

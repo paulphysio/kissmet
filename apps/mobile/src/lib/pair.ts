@@ -21,3 +21,13 @@ export function toPerson(d: PersonDraft): Person {
 
 export const setPair = (a: Person, b: Person) => { current = { a, b }; };
 export const getPair = () => current;
+
+// "Me": the user's own details, kept for this session so the match flow can reuse them.
+let me: PersonDraft | null = null;
+export const setMe = (d: PersonDraft) => { me = d; };
+export const getMe = () => me;
+
+// Set by Know yourself before going back: home jumps straight to "Now, them".
+let jump = false;
+export const goToThem = () => { jump = true; };
+export const takeJump = () => { const j = jump; jump = false; return j; };

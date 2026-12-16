@@ -1,0 +1,80 @@
+// Antique gold ornaments: a floral rosette "inlay" that sits faintly behind a
+// screen, and a small divider for section breaks. Pure SVG, no image assets.
+import { useEffect, useState } from "react";
+import { Animated, Easing, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
+import { useReducedMotion } from "@/components/motion";
+import { C } from "@/lib/theme";
+
+const ring = (n: number) => Array.from({ length: n }, (_, i) => (360 / n) * i);
+
+/** A layered floral rosette. Strokes only, so it reads as inlay, not decoration. */
+export function Rosette({ size = 320, opacity = 0.16 }: { size?: number; opacity?: number }) {
+  const c = 100;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 200 200" opacity={opacity}>
+      <G stroke={C.rose} fill="none" strokeWidth={0.6}>
+        <Circle cx={c} cy={c} r={96} />
+        <Circle cx={c} cy={c} r={92} strokeDasharray="1 3" />
+        {ring(16).map((a) => (
+          <Ellipse key={`o${a}`} cx={c} cy={c - 62} rx={11} ry={28} transform={`rotate(${a} ${c} ${c})`} />
+        ))}
+        {ring(8).map((a) => (
+          <Path key={`l${a}`} d={`M${c} ${c - 30} C ${c + 14} ${c - 48}, ${c + 6} ${c - 70}, ${c} ${c - 84} C ${c - 6} ${c - 70}, ${c - 14} ${c - 48}, ${c} ${c - 30} Z`} transform={`rotate(${a + 22.5} ${c} ${c})`} />
+        ))}
+        <Circle cx={c} cy={c} r={30} />
+        {ring(12).map((a) => (
+          <Ellipse key={`i${a}`} cx={c} cy={c - 17} rx={5} ry={12} transform={`rotate(${a} ${c} ${c})`} />
+        ))}
+        <Circle cx={c} cy={c} r={5} />
+      </G>
+    </Svg>
+  );
+}
+
+/** Full-screen backdrop: a cosmic-blue haze and a slowly turning rosette. */
+export function Inlay({ top = -60, size = 420 }: { top?: number; size?: number }) {
+  const [spin] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 180000, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [spin, reduced]);
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+        <Defs>
+          <RadialGradient id="haze" cx="50%" cy="18%" rx="75%" ry="45%">
+            <Stop offset="0" stopColor={C.blue} stopOpacity={0.55} />
+            <Stop offset="1" stopColor={C.bg} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="50%" cy="18%" r="80%" fill="url(#haze)" />
+      </Svg>
+      <Animated.View style={[s.rosette, { top, transform: [{ rotate }] }]}>
+        <Rosette size={size} />
+      </Animated.View>
+    </View>
+  );
+}
+
+/** ── ✦ ── */
+export function Divider({ style, glyph = "✦" }: { style?: StyleProp<ViewStyle>; glyph?: string }) {
+  return (
+    <View style={[s.div, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={s.line} />
+      <Text style={s.glyph}>{glyph}</Text>
+      <View style={s.line} />
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  rosette: { position: "absolute", alignSelf: "center" },
+  div: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 6 },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.rose, opacity: 0.5 },
+  glyph: { color: C.rose, fontSize: 12 },
+});

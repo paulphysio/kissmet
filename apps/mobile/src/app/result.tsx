@@ -9,8 +9,9 @@ import {
 import { MergingCircles } from "@/components/MergingCircles";
 import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, Starfield, success } from "@/components/motion";
 import { Orbit } from "@/components/Orbit";
+import { Inlay } from "@/components/Ornament";
 import { getPair } from "@/lib/pair";
-import { C, verdict } from "@/lib/theme";
+import { C, verdict, F } from "@/lib/theme";
 
 const READINGS: [ReadingName, string][] = [
   ["chemistry", "Chemistry"],
@@ -86,6 +87,7 @@ export default function Result() {
 
   return (
     <View style={s.root}>
+      <Inlay />
       <Starfield count={30} />
       <ScrollView contentContainerStyle={[s.page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 48 }]}>
         <View style={s.topBar}>
@@ -233,27 +235,27 @@ const s = StyleSheet.create({
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   backText: { color: C.ink, fontSize: 34, lineHeight: 36 },
-  topTitle: { color: C.mute, fontSize: 15, fontWeight: "600" },
+  topTitle: { color: C.mute, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
   reading: { alignItems: "center", gap: 12, paddingVertical: 12 },
-  status: { color: C.ink, fontSize: 16, textAlign: "center" },
-  verdict: { color: C.ink, fontSize: 28, fontWeight: "800", textAlign: "center", marginBottom: 4, letterSpacing: -0.5 },
-  card: { backgroundColor: "rgba(33,17,39,0.94)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
+  status: { color: C.ink, fontSize: 19, fontFamily: F.serif, textAlign: "center" },
+  verdict: { color: C.gold, fontSize: 26, fontFamily: F.displayBold, textAlign: "center", marginBottom: 4 },
+  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
   secHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  secTitle: { color: C.ink, fontSize: 18, fontWeight: "700" },
-  secScore: { color: C.gold, fontSize: 18, fontWeight: "800" },
+  secTitle: { color: C.rose, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
+  secScore: { color: C.gold, fontSize: 18, fontFamily: F.displayBold },
   body: { color: C.ink, fontSize: 15, lineHeight: 21 },
   small: { color: C.mute, fontSize: 13, lineHeight: 19 },
   line: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   barRow: { gap: 4 },
   barHead: { flexDirection: "row", justifyContent: "space-between" },
   barLabel: { color: C.ink, fontSize: 15 },
-  barNum: { color: C.ink, fontSize: 15, fontWeight: "700" },
+  barNum: { color: C.ink, fontSize: 15, fontFamily: F.display },
   kootas: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 4 },
   koota: { width: "22%", minWidth: 70, backgroundColor: C.bg, borderRadius: 10, paddingVertical: 8, alignItems: "center" },
-  kootaNum: { color: C.ink, fontSize: 16, fontWeight: "700" },
+  kootaNum: { color: C.ink, fontSize: 16, fontFamily: F.display },
   kootaMax: { color: C.mute, fontSize: 12, fontWeight: "400" },
   kootaName: { color: C.mute, fontSize: 11, textAlign: "center" },
   locked: { borderStyle: "dashed", borderColor: C.gold },
-  lockTitle: { color: C.gold, fontSize: 16, fontWeight: "700" },
+  lockTitle: { color: C.gold, fontSize: 16, fontFamily: F.display },
   caveat: { color: C.mute, fontSize: 12, textAlign: "center", marginTop: 4 },
 });
