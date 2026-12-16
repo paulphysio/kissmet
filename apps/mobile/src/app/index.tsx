@@ -112,6 +112,9 @@ export default function Home() {
                 <PressableScale onPress={() => router.push("/people")} style={s.ghost} accessibilityLabel="Your people">
                   <Text style={s.ghostText}>Your people</Text>
                 </PressableScale>
+                <PressableScale onPress={() => router.push("/tarot")} style={s.ghost} accessibilityLabel="Tarot spreads">
+                  <Text style={s.ghostText}>Tarot spreads</Text>
+                </PressableScale>
               </FadeIn>
               <FadeIn delay={800}>
                 <Text style={s.fine}>Works for anyone whose birthday you know. Birth data stays on this phone.</Text>

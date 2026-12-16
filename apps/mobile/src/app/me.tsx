@@ -1,16 +1,16 @@
 // Know yourself (no id) or know them (?id=saved person): chart, witch type,
 // witchy analysis from the quiz, and today's card.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Animated, Easing, Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { profile, type Element, type Profile } from "@kissmet/engine";
 import { emptyPerson, PersonForm, personValid, type PersonDraft } from "@/components/PersonForm";
-import { FadeIn, GrowBar, PressableScale, SkeletonCard, Starfield, success, thud, useReducedMotion, SoundToggle, Shine } from "@/components/motion";
+import { FadeIn, GrowBar, PressableScale, SkeletonCard, Starfield, success, thud, SoundToggle, Shine } from "@/components/motion";
+import { TarotCard } from "@/components/TarotCard";
 import { Divider, Inlay, Rosette } from "@/components/Ornament";
 import { goToThem, toPerson } from "@/lib/pair";
 import { getMeProfile, getProfile, saveProfile, useProfiles, type SavedProfile } from "@/lib/profiles";
-import { sfx } from "@/lib/sound";
 import { cardOfTheDay, type Card } from "@/lib/tarot";
 import { witchReading } from "@/lib/witch";
 import { C, F } from "@/lib/theme";
@@ -181,7 +181,7 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
       <Section title={isMe ? "Your shadow" : "Their shadow"} delay={next()}><Text style={s.body}>{p.witch.shadow}</Text></Section>
       {isMe && <Section title="Work on this" delay={next()}><Text style={s.body}>{p.witch.practice}</Text></Section>}
 
-      <FadeIn delay={next()}><TarotCard card={card} delay={next() + 200} /></FadeIn>
+      <FadeIn delay={next()}><DailyCard card={card} delay={next() + 200} /></FadeIn>
 
       <Section title="Big three" delay={next()}>
         <Row k="☉ Sun" v={p.bigThree.sun} note={`Core self: ${SIGN[p.bigThree.sun]}`} />
@@ -233,32 +233,22 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
   );
 }
 
-/** Today's card turns over like a real card. */
-function TarotCard({ card, delay }: { card: Card; delay: number }) {
-  const [flip] = useState(() => new Animated.Value(0));
-  const reduced = useReducedMotion();
+/** Today's card turns over like a real card, then offers a full spread. */
+function DailyCard({ card, delay }: { card: Card; delay: number }) {
+  const [up, setUp] = useState(false);
   useEffect(() => {
-    Animated.timing(flip, { toValue: 1, duration: reduced ? 1 : 900, delay: reduced ? 0 : delay, easing: Easing.out(Easing.back(1.2)), useNativeDriver: true }).start();
-    const t = setTimeout(() => sfx("flip"), reduced ? 0 : delay + 150);
+    const t = setTimeout(() => setUp(true), delay);
     return () => clearTimeout(t);
-  }, [flip, delay, reduced]);
-  const backRot = flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["0deg", "90deg", "90deg"] });
-  const faceRot = flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-90deg", "-90deg", "0deg"] });
+  }, [delay]);
   return (
-    <View style={[s.card, { gap: 10 }]} accessible accessibilityLabel={`Today's card: ${card.name}. ${card.meaning}`}>
+    <View style={[s.card, { gap: 10, alignItems: "stretch" }]}>
       <Text style={s.kicker}>Today’s card</Text>
-      <View style={s.tarotStage}>
-        <Animated.View style={[s.tarot, s.tarotBack, { transform: [{ perspective: 800 }, { rotateY: backRot }] }]}>
-          <Rosette size={90} opacity={0.8} />
-        </Animated.View>
-        <Animated.View style={[s.tarot, { transform: [{ perspective: 800 }, { rotateY: faceRot }] }]}>
-          <Text style={s.tarotN}>{card.n}</Text>
-          <Text style={s.tarotGlyph}>{card.glyph}</Text>
-          <Text style={s.tarotName}>{card.name}</Text>
-        </Animated.View>
-      </View>
+      <View style={s.tarotStage}><TarotCard card={card} up={up} /></View>
       <Divider />
       <Text style={[s.body, { textAlign: "center" }]}>{card.meaning}</Text>
+      <PressableScale onPress={() => router.push("/tarot")} style={[s.link, { alignSelf: "center" }]} accessibilityLabel="Pull a full spread">
+        <Text style={s.linkText}>Pull a full spread ›</Text>
+      </PressableScale>
     </View>
   );
 }
@@ -312,11 +302,6 @@ const s = StyleSheet.create({
   link: { alignSelf: "flex-start", paddingVertical: 6 },
   linkText: { color: C.gold, fontSize: 14, fontFamily: F.display },
   tarotStage: { height: 200, alignItems: "center", justifyContent: "center" },
-  tarot: { position: "absolute", width: 120, height: 190, borderRadius: 10, borderWidth: 1.5, borderColor: C.rose, backgroundColor: "#100e15", alignItems: "center", justifyContent: "space-between", paddingVertical: 14, backfaceVisibility: "hidden" },
-  tarotBack: { justifyContent: "center", backgroundColor: C.blue },
-  tarotN: { color: C.rose, fontSize: 13, fontFamily: F.display },
-  tarotGlyph: { color: C.gold, fontSize: 46 },
-  tarotName: { color: C.ink, fontSize: 12, fontFamily: F.display, textAlign: "center", paddingHorizontal: 6 },
   cta: { backgroundColor: C.rose, borderRadius: 16, overflow: "hidden", paddingVertical: 17, alignItems: "center", paddingHorizontal: 12 },
   ctaText: { color: C.onAccent, fontSize: 15, fontFamily: F.displayBold, letterSpacing: 1, textAlign: "center" },
   ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 15, alignItems: "center" },

@@ -137,6 +137,13 @@ function Revealed({ r }: { r: Reading }) {
           <Text style={s.askText}>Ask about {c.B.name}</Text>
           <Text style={s.askSub}>Will they cause trouble? Can I trust them? Instant answers.</Text>
         </PressableScale>
+        <PressableScale
+          onPress={() => router.push({ pathname: "/tarot", params: { spread: "bond", them: c.B.name } })}
+          style={s.tarotLink}
+          accessibilityLabel={`Pull tarot cards for you and ${c.B.name}`}
+        >
+          <Text style={s.tarotLinkText}>✦ Pull three cards for you two</Text>
+        </PressableScale>
       </FadeIn>
 
       <Section title="Five readings" delay={next()}>
@@ -264,6 +271,8 @@ const s = StyleSheet.create({
   locked: { borderStyle: "dashed", borderColor: C.gold },
   lockTitle: { color: C.gold, fontSize: 16, fontFamily: F.display },
   ask: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: "center", backgroundColor: "rgba(212,175,98,0.08)", gap: 4 },
+  tarotLink: { alignSelf: "center", paddingVertical: 10, paddingHorizontal: 12, marginTop: 4 },
+  tarotLinkText: { color: C.gold, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
   askText: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
   askSub: { color: C.mute, fontSize: 12, textAlign: "center" },
   caveat: { color: C.mute, fontSize: 12, textAlign: "center", marginTop: 4 },

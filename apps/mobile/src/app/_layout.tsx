@@ -33,6 +33,7 @@ export default function RootLayout() {
         <Stack.Screen name="people" />
         <Stack.Screen name="quiz" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="result" options={{ animation: "fade" }} />
+        <Stack.Screen name="tarot" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="ask" options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen
           name="city"
