@@ -3,6 +3,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Person } from "@kissmet/engine";
 import type { Answer } from "@/lib/answers";
+import { isPalmReading, type PalmReading } from "@/lib/palm";
 
 /** Set in apps/mobile/.env as EXPO_PUBLIC_CHAT_URL=https://kissmet-chat.<you>.workers.dev */
 export const CHAT_URL = process.env.EXPO_PUBLIC_CHAT_URL?.replace(/\/$/, "") ?? "";
@@ -43,6 +44,31 @@ export async function askServer(a: Person, b: Person, question: string, history:
     if (!res.ok || !body.answer) throw new ChatError(body.error ?? "The reader is unavailable right now.");
     await markUsed();
     return body.answer;
+  } catch (e) {
+    if (e instanceof ChatError) throw e;
+    throw new ChatError("Couldn't reach the reader. Check your connection.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Sends one palm photo (base64 JPEG) to be read. Counts as one of the day's free questions. */
+export async function readPalmPhoto(name: string, imageBase64: string): Promise<PalmReading> {
+  if (!CHAT_URL) throw new ChatError("Photo readings switch on once the chat server is set up.");
+  if ((await usedToday()) >= FREE_PER_DAY) throw new ChatError(`You've used today's ${FREE_PER_DAY} free readings. The guided reading is always free.`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+  try {
+    const res = await fetch(`${CHAT_URL}/palm`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, image: imageBase64, mediaType: "image/jpeg" }),
+      signal: controller.signal,
+    });
+    const body = (await res.json().catch(() => ({}))) as { reading?: unknown; error?: string };
+    if (!res.ok || !isPalmReading(body.reading)) throw new ChatError(body.error ?? "The reader is unavailable right now.");
+    await markUsed();
+    return body.reading;
   } catch (e) {
     if (e instanceof ChatError) throw e;
     throw new ChatError("Couldn't reach the reader. Check your connection.");

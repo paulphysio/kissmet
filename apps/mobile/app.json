@@ -33,6 +33,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kissmet opens your photos only when you pick a palm picture to read.",
+          "cameraPermission": "Kissmet uses the camera only to take a photo of a palm.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

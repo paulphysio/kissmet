@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import { compatibility, dailyFacts, digest } from "@kissmet/engine";
-import { answerQuestion, MODEL, WriterRefusal, writeNotification, writeReport } from "../src/index";
+import { answerQuestion, MODEL, NotAPalm, readPalm, WriterRefusal, writeNotification, writeReport } from "../src/index";
 
 const d = digest(compatibility(
   { name: "Ember", birth: { date: "1999-03-21", time: "07:45", tz: "Africa/Lagos", lat: 6.52, lon: 3.38 } },
@@ -71,5 +71,27 @@ describe("answerQuestion", () => {
     const { client } = fake([{ stop_reason: "refusal", parsed_output: null }]);
     await expect(answerQuestion(d, today, "   ", [], { client })).rejects.toThrow("Empty");
     await expect(answerQuestion(d, today, "hi", [], { client })).rejects.toBeInstanceOf(WriterRefusal);
+  });
+});
+
+describe("readPalm", () => {
+  const line = { seen: "s", meaning: "m" };
+  const out = { isPalm: true, shape: "fire", heart: line, head: line, life: line, fate: line, verdict: "v", tip: "t" };
+  it("sends the image first and returns the reading without isPalm", async () => {
+    const { client, calls } = fake([{ stop_reason: "end_turn", parsed_output: out }]);
+    const r = await readPalm("QUJD", "image/jpeg", "Ember", { client });
+    expect(r).not.toHaveProperty("isPalm");
+    expect(r.shape).toBe("fire");
+    const content = calls[0].messages[0].content;
+    expect(content[0]).toEqual({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "QUJD" } });
+    expect(content[1].text).toContain("Ember");
+    expect(content[1].text).toContain("Never say anything about lifespan");
+  });
+  it("rejects non-palms, refusals and oversized images", async () => {
+    await expect(readPalm("QUJD", "image/jpeg", "E", fake([{ stop_reason: "end_turn", parsed_output: { ...out, isPalm: false } }])))
+      .rejects.toBeInstanceOf(NotAPalm);
+    await expect(readPalm("QUJD", "image/jpeg", "E", fake([{ stop_reason: "refusal", parsed_output: null }])))
+      .rejects.toBeInstanceOf(WriterRefusal);
+    await expect(readPalm("x".repeat(1_500_001), "image/jpeg", "E", fake([]))).rejects.toThrow("too large");
   });
 });

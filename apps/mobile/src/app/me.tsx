@@ -12,6 +12,7 @@ import { Divider, Inlay, Rosette } from "@/components/Ornament";
 import { goToThem, toPerson } from "@/lib/pair";
 import { getMeProfile, getProfile, saveProfile, useProfiles, type SavedProfile } from "@/lib/profiles";
 import { cardOfTheDay, type Card } from "@/lib/tarot";
+import { HAND } from "@/lib/palm";
 import { witchReading } from "@/lib/witch";
 import { C, F } from "@/lib/theme";
 
@@ -176,6 +177,28 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
           </PressableScale>
         </FadeIn>
       )}
+
+      <FadeIn delay={next()}>
+        <PressableScale
+          onPress={() => router.push({ pathname: "/palm", params: isMe ? {} : { id: saved.id } })}
+          style={[s.card, saved.palm ? s.witchy : s.invite]}
+          accessibilityLabel={saved.palm ? "Open the palm reading" : "Read the palm"}
+        >
+          <Text style={s.secTitle}>Palm reading</Text>
+          {saved.palm ? (
+            <>
+              <Text style={s.label}>{HAND[saved.palm.reading.shape].title}</Text>
+              <Text style={s.body}>{saved.palm.reading.verdict}</Text>
+              <Text style={s.linkText}>See every line ›</Text>
+            </>
+          ) : (
+            <>
+              <Text style={s.body}>{isMe ? "Your hand shape and four lines: heart, head, life and fate." : `${p.name}'s hand shape and four lines, with their OK.`}</Text>
+              <Text style={s.linkText}>Read {isMe ? "your" : "their"} palm ›</Text>
+            </>
+          )}
+        </PressableScale>
+      </FadeIn>
 
       <Section title={isMe ? "Your power" : "Their power"} delay={next()}><Text style={s.body}>{p.witch.power}</Text></Section>
       <Section title={isMe ? "Your shadow" : "Their shadow"} delay={next()}><Text style={s.body}>{p.witch.shadow}</Text></Section>
