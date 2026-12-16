@@ -1,6 +1,6 @@
 // Tarot spreads: pick a spread, hold a question, shuffle, then turn the cards
 // one by one. Params: ?spread=yesno|ppf|bond|cross  ?them=Name (bond spread).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,9 +34,11 @@ export default function Tarot() {
     setPhase("read");
   }, [spread]);
   const turn = (i: number) => setUp((u) => u.map((x, j) => (j === i ? true : x)));
+  // Staggered so each card gets its own flip sound; timers die with the screen.
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const turnAll = () => {
-    // Stagger so each card gets its own flip sound and moment.
-    up.forEach((x, i) => { if (!x) setTimeout(() => turn(i), i * 260); });
+    up.forEach((x, i) => { if (!x) timers.current.push(setTimeout(() => turn(i), i * 260)); });
   };
   const back = () => {
     if (phase === "pick" || (params.spread && phase === "ready")) router.back();

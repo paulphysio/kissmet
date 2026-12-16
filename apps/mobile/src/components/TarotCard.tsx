@@ -7,9 +7,9 @@ import { sfx } from "@/lib/sound";
 import { C, F } from "@/lib/theme";
 import type { Card } from "@/lib/tarot";
 
-export function TarotCard({ card, up, reversed = false, width = 120, onPress, label, silent = false }: {
+export function TarotCard({ card, up, reversed = false, width = 120, onPress, label }: {
   card: Card; up: boolean; reversed?: boolean; width?: number;
-  onPress?: () => void; label?: string; silent?: boolean;
+  onPress?: () => void; label?: string;
 }) {
   const [flip] = useState(() => new Animated.Value(up ? 1 : 0));
   const [press] = useState(() => new Animated.Value(1));
@@ -20,8 +20,9 @@ export function TarotCard({ card, up, reversed = false, width = 120, onPress, la
       toValue: up ? 1 : 0, duration: reduced ? 1 : 820,
       easing: Easing.out(Easing.back(1.3)), useNativeDriver: true,
     }).start();
-    if (up && !silent) sfx("flip");
-  }, [flip, up, reduced, silent]);
+  }, [flip, up, reduced]);
+  // Sound only when the card turns face up, not when motion settings load.
+  useEffect(() => { if (up) sfx("flip"); }, [up]);
 
   const height = Math.round(width * 1.58);
   const backRot = flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["0deg", "90deg", "90deg"] });

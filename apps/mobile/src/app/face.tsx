@@ -27,6 +27,20 @@ export default function Face() {
   const [answers, setAnswers] = useState<FaceAnswers>({});
   const [error, setError] = useState("");
   const [left, setLeft] = useState<number | null>(null);
+  const [pending, setPending] = useState<FaceAnswers | null>(null);
+  const savedId = saved?.id;
+
+  // The short "reading" pause after the last guided answer. Cancelled if you leave.
+  useEffect(() => {
+    if (!pending || !savedId) return;
+    const t = setTimeout(() => {
+      saveFace(savedId, { reading: guidedFaceReading(pending), source: "guided", taken: today() });
+      success();
+      setPending(null);
+      setPhase("result");
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [pending, savedId]);
 
   useEffect(() => {
     if (phase !== "selfie") return;
@@ -53,7 +67,7 @@ export default function Face() {
     setAnswers(next);
     if (step < FACE_QUESTIONS.length - 1) { setStep(step + 1); return; }
     setPhase("reading");
-    setTimeout(() => finish(guidedFaceReading(next), "guided"), 1500);
+    setPending(next);
   };
 
   const selfie = async (source: "selfie" | "library") => {

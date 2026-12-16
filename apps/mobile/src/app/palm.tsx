@@ -29,6 +29,20 @@ export default function Palm() {
   const [answers, setAnswers] = useState<PalmAnswers>({});
   const [error, setError] = useState("");
   const [left, setLeft] = useState<number | null>(null);
+  const [pending, setPending] = useState<PalmAnswers | null>(null);
+  const savedId = saved?.id;
+
+  // The short "reading" pause after the last guided answer. Cancelled if you leave.
+  useEffect(() => {
+    if (!pending || !savedId) return;
+    const t = setTimeout(() => {
+      savePalm(savedId, { reading: guidedReading(pending), source: "guided", taken: today() });
+      success();
+      setPending(null);
+      setPhase("result");
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [pending, savedId]);
 
   useEffect(() => {
     if (phase !== "photo") return;
@@ -54,7 +68,7 @@ export default function Palm() {
     setAnswers(next);
     if (step < PALM_QUESTIONS.length - 1) { setStep(step + 1); return; }
     setPhase("reading");
-    setTimeout(() => finish(guidedReading(next), "guided"), 1500);
+    setPending(next);
   };
 
   const photo = async (camera: boolean) => {
