@@ -1,0 +1,121 @@
+// Witchy quiz: four questions, one at a time, then back to the profile.
+import { useEffect, useState } from "react";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FadeIn, PressableScale, Starfield, success, tap, useReducedMotion, SoundToggle } from "@/components/motion";
+import { Inlay, Rosette } from "@/components/Ornament";
+import { getProfile, saveQuiz, useProfiles } from "@/lib/profiles";
+import { QUESTIONS, type QuizAnswers } from "@/lib/witch";
+import { C, F } from "@/lib/theme";
+
+type Partial4 = Partial<Omit<QuizAnswers, "taken">>;
+
+function Spinning() {
+  const [v] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(Animated.timing(v, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [v, reduced]);
+  const rotate = v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  return <Animated.View style={{ transform: [{ rotate }] }}><Rosette size={180} opacity={0.7} /></Animated.View>;
+}
+
+export default function Quiz() {
+  const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { ready } = useProfiles();
+  const saved = getProfile(id);
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Partial4>(() => saved?.quiz ?? {});
+  const [casting, setCasting] = useState(false);
+
+  useEffect(() => {
+    if (!casting) return;
+    const t = setTimeout(() => { success(); router.back(); }, 1400);
+    return () => clearTimeout(t);
+  }, [casting]);
+
+  if (ready && !saved) return <Redirect href="/people" />;
+  if (!saved) return <View style={s.root} />;
+
+  const them = saved.isMe ? undefined : saved.draft.name;
+  const q = QUESTIONS[step];
+
+  const pick = (value: string) => {
+    tap();
+    const next = { ...answers, [q.key]: value } as Partial4;
+    setAnswers(next);
+    if (step < QUESTIONS.length - 1) { setStep(step + 1); return; }
+    saveQuiz(saved.id, { ...(next as Omit<QuizAnswers, "taken">), taken: new Date().toISOString().slice(0, 10) });
+    setCasting(true);
+  };
+
+  return (
+    <View style={s.root}>
+      <Inlay />
+      <Starfield count={30} />
+      <View style={[s.page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}>
+        <View style={s.topBar}>
+          <PressableScale onPress={() => (step > 0 && !casting ? setStep(step - 1) : router.back())} style={s.back} accessibilityLabel="Back">
+            <Text style={s.backText}>‹</Text>
+          </PressableScale>
+          <View style={s.dots} accessibilityLabel={`Question ${step + 1} of ${QUESTIONS.length}`}>
+            {QUESTIONS.map((_, i) => <View key={i} style={[s.dot, i <= step && s.dotOn, i === step && s.dotNow]} />)}
+          </View>
+          <SoundToggle style={s.back} />
+        </View>
+
+        {casting ? (
+          <View style={s.casting}>
+            <Spinning />
+            <Text style={s.incant}>Casting {them ? `${them}'s` : "your"} reading…</Text>
+          </View>
+        ) : (
+          <FadeIn key={step} from={20}>
+            <Text style={s.kicker}>Witchy analysis · {step + 1} of {QUESTIONS.length}</Text>
+            <Text style={s.h1}>{q.ask(them)}</Text>
+            <View style={s.grid}>
+              {q.options.map((o, j) => {
+                const on = answers[q.key] === o.value;
+                return (
+                  <FadeIn key={o.value} delay={80 + j * 60} style={s.cell}>
+                    <PressableScale onPress={() => pick(o.value)} style={[s.option, on && s.optionOn]} accessibilityLabel={o.label} haptic={false}>
+                      <Text style={s.optGlyph}>{o.glyph}</Text>
+                      <Text style={s.optLabel}>{o.label}</Text>
+                    </PressableScale>
+                  </FadeIn>
+                );
+              })}
+            </View>
+          </FadeIn>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  page: { flex: 1, paddingHorizontal: 16 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 28 },
+  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  backText: { color: C.ink, fontSize: 34, lineHeight: 36 },
+  dots: { flexDirection: "row", gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.cardEdge },
+  dotOn: { backgroundColor: C.rose },
+  dotNow: { width: 24 },
+  kicker: { color: C.mute, fontSize: 12, fontFamily: F.display, letterSpacing: 2, textTransform: "uppercase" },
+  h1: { color: C.ink, fontSize: 26, fontFamily: F.displayBold, marginTop: 8, marginBottom: 24 },
+  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -6 },
+  cell: { width: "50%", padding: 6 },
+  option: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, paddingVertical: 22, alignItems: "center", gap: 8 },
+  optionOn: { borderColor: C.rose, backgroundColor: "rgba(212,175,98,0.12)" },
+  optGlyph: { color: C.gold, fontSize: 32 },
+  optLabel: { color: C.ink, fontSize: 15, fontFamily: F.display },
+  casting: { flex: 1, alignItems: "center", justifyContent: "center", gap: 20, paddingBottom: 80 },
+  incant: { color: C.ink, fontSize: 20, fontFamily: F.serif, textAlign: "center" },
+});

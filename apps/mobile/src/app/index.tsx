@@ -5,10 +5,11 @@ import { Animated, Easing, Keyboard, ScrollView, StyleSheet, Text, View } from "
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { emptyPerson, PersonForm, personValid, type PersonDraft } from "@/components/PersonForm";
-import { FadeIn, PressableScale, Starfield, thud, useReducedMotion } from "@/components/motion";
+import { FadeIn, PressableScale, Starfield, thud, useReducedMotion, SoundToggle, Shine } from "@/components/motion";
 import { Orbit } from "@/components/Orbit";
 import { Divider, Inlay } from "@/components/Ornament";
-import { getMe, setPair, takeJump, toPerson } from "@/lib/pair";
+import { setPair, takeJump, toPerson } from "@/lib/pair";
+import { getMe, saveProfile } from "@/lib/profiles";
 import { C, F } from "@/lib/theme";
 
 type Step = 0 | 1 | 2;
@@ -59,12 +60,14 @@ export default function Home() {
   // Coming back from Know yourself with "Read a match": skip straight to them.
   useFocusEffect(
     useCallback(() => {
-      if (!takeJump()) return;
+      const j = takeJump();
+      if (!j) return;
       const me = getMe();
       if (me) setA(me);
+      if (j.b) setB(j.b);
       setDir(1);
       setTried(false);
-      setStep(2);
+      setStep(me ? 2 : 1);
     }, []),
   );
 
@@ -74,6 +77,9 @@ export default function Home() {
     Keyboard.dismiss();
     if (step === 1) return goTo(2);
     thud();
+    // Both people are saved to Your people; the first match makes person one "you".
+    saveProfile(a, getMe() ? {} : { isMe: true });
+    saveProfile(b);
     setPair(toPerson(a), toPerson(b));
     router.push("/result");
   };
@@ -88,6 +94,7 @@ export default function Home() {
       >
         {step === 0 ? (
           <Slide key="intro" dir={dir}>
+            <SoundToggle style={s.introSound} />
             <View style={s.hero}>
               <FadeIn delay={100}><Orbit size={210} /></FadeIn>
               <FadeIn delay={300}><Text style={s.brand}>Kissmet</Text></FadeIn>
@@ -97,10 +104,13 @@ export default function Home() {
               </FadeIn>
               <FadeIn delay={650} style={s.ctaWrap}>
                 <PressableScale onPress={() => goTo(1)} style={s.cta} accessibilityLabel="Read a match">
-                  <Text style={s.ctaText}>Read a match</Text>
+                  <Shine /><Text style={s.ctaText}>Read a match</Text>
                 </PressableScale>
                 <PressableScale onPress={() => router.push("/me")} style={s.ghost} accessibilityLabel="Know yourself">
                   <Text style={s.ghostText}>Know yourself</Text>
+                </PressableScale>
+                <PressableScale onPress={() => router.push("/people")} style={s.ghost} accessibilityLabel="Your people">
+                  <Text style={s.ghostText}>Your people</Text>
                 </PressableScale>
               </FadeIn>
               <FadeIn delay={800}>
@@ -115,7 +125,7 @@ export default function Home() {
                 <Text style={s.backText}>‹</Text>
               </PressableScale>
               <Dots step={step} />
-              <View style={s.back} />
+              <SoundToggle style={s.back} />
             </View>
             <Text style={s.h1}>{step === 1 ? "Start with you" : "Now, them"}</Text>
             <Text style={s.lede}>
@@ -131,7 +141,7 @@ export default function Home() {
             />
             {tried && <Text style={s.err}>Add a codename, a valid birth date and a city to continue.</Text>}
             <PressableScale onPress={next} style={[s.cta, { marginTop: 16 }]} accessibilityLabel={step === 1 ? "Next" : "Read our match"}>
-              <Text style={s.ctaText}>{step === 1 ? "Next" : "Read our match"}</Text>
+              <Shine /><Text style={s.ctaText}>{step === 1 ? "Next" : "Read our match"}</Text>
             </PressableScale>
           </Slide>
         )}
@@ -143,6 +153,7 @@ export default function Home() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   page: { paddingHorizontal: 16, flexGrow: 1 },
+  introSound: { position: "absolute", right: 0, top: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center", zIndex: 2 },
   hero: { alignItems: "center", paddingTop: 48, gap: 14 },
   brand: { color: C.gold, fontSize: 44, fontFamily: F.displayBold, letterSpacing: 3, textAlign: "center", marginTop: 8 },
   tag: { color: C.ink, fontSize: 21, lineHeight: 27, fontFamily: F.serif, textAlign: "center", paddingHorizontal: 12 },
@@ -158,7 +169,7 @@ const s = StyleSheet.create({
   h1: { color: C.ink, fontSize: 28, fontFamily: F.displayBold },
   lede: { color: C.mute, fontSize: 18, lineHeight: 24, fontFamily: F.serif, marginTop: 6, marginBottom: 16 },
   err: { color: C.warn, fontSize: 14, marginTop: 12 },
-  cta: { backgroundColor: C.rose, borderRadius: 16, paddingVertical: 17, alignItems: "center" },
+  cta: { backgroundColor: C.rose, borderRadius: 16, overflow: "hidden", paddingVertical: 17, alignItems: "center" },
   ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },
   ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 16, alignItems: "center", backgroundColor: "rgba(21,19,27,0.6)" },
   ghostText: { color: C.gold, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },

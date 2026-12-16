@@ -1,0 +1,138 @@
+// Your people: everyone saved on this phone. Tap to know them, or read a match.
+import { useMemo } from "react";
+import { Alert, LayoutAnimation, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { buildChart, resolveBirth, signOf } from "@kissmet/engine";
+import { FadeIn, PressableScale, SkeletonCard, Starfield, thud, SoundToggle, Shine } from "@/components/motion";
+import { Inlay } from "@/components/Ornament";
+import { goToThem } from "@/lib/pair";
+import { deleteProfile, getMe, useProfiles, type SavedProfile } from "@/lib/profiles";
+import { C, F } from "@/lib/theme";
+
+const SIGN_GLYPH: Record<string, string> = {
+  Aries: "♈", Taurus: "♉", Gemini: "♊", Cancer: "♋", Leo: "♌", Virgo: "♍",
+  Libra: "♎", Scorpio: "♏", Sagittarius: "♐", Capricorn: "♑", Aquarius: "♒", Pisces: "♓",
+};
+
+function sunSign(p: SavedProfile) {
+  try {
+    const d = p.draft;
+    return signOf(buildChart(resolveBirth({ date: d.date, time: d.time || undefined, tz: d.city!.tz })).lon.Sun!);
+  } catch {
+    return null;
+  }
+}
+
+export default function People() {
+  const insets = useSafeAreaInsets();
+  const { ready, profiles } = useProfiles();
+  const signs = useMemo(() => new Map(profiles.map((p) => [p.id, sunSign(p)])), [profiles]);
+  const hasMe = profiles.some((p) => p.isMe);
+
+  const remove = (p: SavedProfile) =>
+    Alert.alert(`Delete ${p.draft.name}?`, "Their details are removed from this phone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => { thud(); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); deleteProfile(p.id); } },
+    ]);
+
+  return (
+    <View style={s.root}>
+      <Inlay />
+      <Starfield count={28} />
+      <ScrollView contentContainerStyle={[s.page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }]}>
+        <View style={s.topBar}>
+          <PressableScale onPress={() => router.back()} style={s.back} accessibilityLabel="Back">
+            <Text style={s.backText}>‹</Text>
+          </PressableScale>
+          <Text style={s.topTitle}>Your people</Text>
+          <SoundToggle style={s.back} />
+        </View>
+
+        {!ready ? (
+          <View style={{ gap: 12 }}><SkeletonCard lines={1} /><SkeletonCard lines={1} /></View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            {!hasMe && (
+              <FadeIn>
+                <PressableScale onPress={() => router.push("/me")} style={[s.row, s.invite]} accessibilityLabel="Add yourself">
+                  <Text style={s.glyph}>✦</Text>
+                  <View style={s.mid}>
+                    <Text style={s.name}>Add yourself first</Text>
+                    <Text style={s.sub}>So every match starts with you</Text>
+                  </View>
+                </PressableScale>
+              </FadeIn>
+            )}
+            {profiles.map((p, i) => {
+              const sign = signs.get(p.id);
+              return (
+                <FadeIn key={p.id} delay={i * 50}>
+                  <View style={s.row}>
+                    <PressableScale
+                      onPress={() => router.push({ pathname: "/me", params: { id: p.id } })}
+                      style={s.rowMain}
+                      accessibilityLabel={`Open ${p.draft.name}`}
+                    >
+                      <Text style={s.glyph}>{sign ? SIGN_GLYPH[sign] : "✦"}</Text>
+                      <View style={s.mid}>
+                        <Text style={s.name} numberOfLines={1}>{p.draft.name}{p.isMe ? "  · you" : ""}</Text>
+                        <Text style={s.sub} numberOfLines={1}>
+                          {[sign, p.draft.date, p.draft.city?.name].filter(Boolean).join(" · ")}
+                          {p.quiz ? "  ✧ witch read" : ""}
+                        </Text>
+                      </View>
+                    </PressableScale>
+                    {!p.isMe && getMe() && (
+                      <PressableScale
+                        onPress={() => { goToThem(p.draft); router.dismissTo("/"); }}
+                        style={s.match}
+                        accessibilityLabel={`Read a match with ${p.draft.name}`}
+                      >
+                        <Text style={s.matchText}>Match</Text>
+                      </PressableScale>
+                    )}
+                    <PressableScale onPress={() => remove(p)} style={s.del} accessibilityLabel={`Delete ${p.draft.name}`}>
+                      <Text style={s.delText}>×</Text>
+                    </PressableScale>
+                  </View>
+                </FadeIn>
+              );
+            })}
+            {profiles.length === 0 && hasMe === false && (
+              <Text style={s.empty}>People you read are saved here, on this phone only.</Text>
+            )}
+            <FadeIn delay={profiles.length * 50 + 80}>
+              <PressableScale onPress={() => router.push({ pathname: "/me", params: { add: "1" } })} style={s.cta} accessibilityLabel="Add someone">
+                <Shine /><Text style={s.ctaText}>Add someone</Text>
+              </PressableScale>
+            </FadeIn>
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  page: { paddingHorizontal: 16 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  backText: { color: C.ink, fontSize: 34, lineHeight: 36 },
+  topTitle: { color: C.mute, fontSize: 14, fontFamily: F.display, letterSpacing: 2 },
+  row: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingLeft: 14, minHeight: 68 },
+  invite: { borderColor: C.rose, borderStyle: "dashed", paddingVertical: 12 },
+  rowMain: { flexDirection: "row", alignItems: "center", flex: 1, paddingVertical: 12 },
+  glyph: { color: C.gold, fontSize: 26, width: 36, textAlign: "center" },
+  mid: { flex: 1, marginLeft: 10 },
+  name: { color: C.ink, fontSize: 16, fontFamily: F.display },
+  sub: { color: C.mute, fontSize: 12, marginTop: 3 },
+  match: { borderColor: C.rose, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginLeft: 6 },
+  matchText: { color: C.gold, fontSize: 12, fontFamily: F.display },
+  del: { width: 44, height: 56, alignItems: "center", justifyContent: "center" },
+  delText: { color: C.mute, fontSize: 22 },
+  empty: { color: C.mute, fontSize: 14, textAlign: "center", padding: 16 },
+  cta: { backgroundColor: C.rose, borderRadius: 16, overflow: "hidden", paddingVertical: 17, alignItems: "center", marginTop: 8 },
+  ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },
+});

@@ -7,7 +7,7 @@ import {
   type Compatibility, type DailyFacts, type Digest, type GoodDate, type ReadingName,
 } from "@kissmet/engine";
 import { MergingCircles } from "@/components/MergingCircles";
-import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, Starfield, success } from "@/components/motion";
+import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, Starfield, success, SoundToggle } from "@/components/motion";
 import { Orbit } from "@/components/Orbit";
 import { Inlay } from "@/components/Ornament";
 import { getPair } from "@/lib/pair";
@@ -95,7 +95,7 @@ export default function Result() {
             <Text style={s.backText}>‹</Text>
           </PressableScale>
           <Text style={s.topTitle}>{pair.a.name} + {pair.b.name}</Text>
-          <View style={s.back} />
+          <SoundToggle style={s.back} />
         </View>
 
         {error ? (

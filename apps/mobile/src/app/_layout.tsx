@@ -1,13 +1,20 @@
+import { useEffect } from "react";
 import { View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { Cinzel_600SemiBold, Cinzel_700Bold } from "@expo-google-fonts/cinzel";
 import { CormorantGaramond_500Medium_Italic } from "@expo-google-fonts/cormorant-garamond";
+import { loadProfiles } from "@/lib/profiles";
+import { startSound } from "@/lib/sound";
 import { C, F } from "@/lib/theme";
+
+loadProfiles();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ Cinzel_600SemiBold, Cinzel_700Bold, CormorantGaramond_500Medium_Italic });
+  const fontsReady = loaded || Boolean(error);
+  useEffect(() => { if (fontsReady) startSound(); }, [fontsReady]);
   // A blank noir frame while fonts load; on error, fall through to system fonts.
   if (!loaded && !error) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
@@ -23,6 +30,8 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="me" />
+        <Stack.Screen name="people" />
+        <Stack.Screen name="quiz" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="result" options={{ animation: "fade" }} />
         <Stack.Screen
           name="city"

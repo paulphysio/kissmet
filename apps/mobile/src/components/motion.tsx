@@ -6,7 +6,8 @@ import {
   useWindowDimensions, View, type StyleProp, type ViewStyle,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import { C } from "@/lib/theme";
+import { sfx, setSoundOn, useSoundOn } from "@/lib/sound";
+import { C, F } from "@/lib/theme";
 
 /** True when the user asked the OS for less motion. */
 export function useReducedMotion() {
@@ -29,9 +30,9 @@ export function afterPaint(fn: () => void, delay = 0): () => void {
   return () => { cancelAnimationFrame(frame); if (timer) clearTimeout(timer); };
 }
 
-export const tap = () => { Haptics.selectionAsync().catch(() => {}); };
-export const thud = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
-export const success = () => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); };
+export const tap = () => { sfx("tap"); Haptics.selectionAsync().catch(() => {}); };
+export const thud = () => { sfx("select"); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
+export const success = () => { sfx("chime"); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); };
 
 /** Fades and rises its children in, after `delay` ms. */
 export function FadeIn({ delay = 0, from = 16, children, style }: {
@@ -176,7 +177,43 @@ export function Starfield({ count = 46 }: { count?: number }) {
   );
 }
 
+/** A slow gold glint that sweeps across a button every few seconds. Parent needs overflow hidden. */
+export function Shine({ every = 4200 }: { every?: number }) {
+  const [v] = useState(() => new Animated.Value(0));
+  const [w, setW] = useState(0);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced || !w) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.delay(every),
+      Animated.timing(v, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [v, w, every, reduced]);
+  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [-60, w + 60] });
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <Animated.View style={[sk.glint, { transform: [{ translateX }, { rotate: "18deg" }] }]} />
+    </View>
+  );
+}
+
+/** Sound on/off. Lives in the top bar of each screen. */
+export function SoundToggle({ style }: { style?: StyleProp<ViewStyle> }) {
+  const on = useSoundOn();
+  return (
+    <PressableScale onPress={() => setSoundOn(!on)} style={style} haptic={false} accessibilityLabel={on ? "Mute sounds" : "Turn sounds on"}>
+      <Text style={[sk.note, !on && sk.noteOff]}>{on ? "♪" : "♪̸"}</Text>
+    </PressableScale>
+  );
+}
+
 const sk = StyleSheet.create({
+  glint: { position: "absolute", top: -30, bottom: -30, width: 34, backgroundColor: "rgba(255,248,225,0.35)" },
+  note: { color: C.gold, fontSize: 20, fontFamily: F.display },
+  noteOff: { color: C.mute, opacity: 0.6 },
   card: { backgroundColor: C.card, borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 16, gap: 12 },
   head: { flexDirection: "row", justifyContent: "space-between", marginBottom: 2 },
   track: { height: 8, borderRadius: 4, backgroundColor: C.bg, overflow: "hidden" },
