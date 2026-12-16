@@ -5,3 +5,5 @@ node_modules/
 dist/
 .expo/
 .next/
+.wrangler
+.dev.vars

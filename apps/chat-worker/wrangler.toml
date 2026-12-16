@@ -1,0 +1,11 @@
+# Kissmet chat server: holds the Anthropic API key so the app never does.
+name = "kissmet-chat"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# At most 6 questions a minute from one address. Free on Workers.
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "1001"
+simple = { limit = 6, period = 60 }

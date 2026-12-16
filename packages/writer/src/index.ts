@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { DailyFacts, Digest } from "@kissmet/engine";
-import { INTIMACY_TASK, NOTIFICATION_TASK, REPORT_TASK, VOICE } from "./voice";
+import { CHAT_TASK, INTIMACY_TASK, NOTIFICATION_TASK, REPORT_TASK, VOICE } from "./voice";
 
 export const MODEL = "claude-haiku-5-5";
 
@@ -107,4 +107,40 @@ export async function writeNotification(
     if (text && text.length <= MAX_NOTIFICATION_CHARS) return text;
   }
   throw new Error("Notification stayed over the length limit after a retry");
+}
+
+const Answer = z.object({ verdict: z.string(), bullets: z.array(z.string()), tip: z.string() });
+export type Answer = z.infer<typeof Answer>;
+export const MAX_QUESTION_CHARS = 300;
+
+/** Answers one reader question about the match, in the same shape as the app's free answers. */
+export async function answerQuestion(
+  digest: Digest,
+  today: DailyFacts,
+  question: string,
+  history: { q: string; a: string }[] = [],
+  opts: WriterOptions = {},
+): Promise<Answer> {
+  const q = question.trim().slice(0, MAX_QUESTION_CHARS);
+  if (!q) throw new Error("Empty question");
+  const earlier = history.slice(-3).map((h) => `Q: ${h.q.slice(0, MAX_QUESTION_CHARS)}\nA: ${h.a.slice(0, 600)}`).join("\n\n");
+  const content = [
+    CHAT_TASK,
+    `Reader: ${digest.names.A}. Match: ${digest.names.B}.`,
+    `<digest>\n${JSON.stringify(digest)}\n</digest>`,
+    `<today>\n${JSON.stringify({ date: today.date, mood: today.mood, talkWindow: today.talkWindow.label, facts: today.facts })}\n</today>`,
+    earlier && `<earlier>\n${earlier}\n</earlier>`,
+    `<question>\n${q}\n</question>`,
+  ].filter(Boolean).join("\n\n");
+  const response = await client(opts).messages.parse({
+    model: MODEL,
+    max_tokens: 1500,
+    system,
+    output_config: { effort: "low", format: zodOutputFormat(Answer) },
+    messages: [{ role: "user", content }],
+  });
+  if (response.stop_reason === "refusal") throw new WriterRefusal("Model declined to answer");
+  if (!response.parsed_output) throw new Error(`Answer could not be parsed (stop_reason: ${response.stop_reason})`);
+  const a = response.parsed_output;
+  return { verdict: a.verdict.trim(), bullets: a.bullets.slice(0, 4).map((b) => b.trim()), tip: a.tip.trim() };
 }

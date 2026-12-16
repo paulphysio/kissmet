@@ -1,0 +1,52 @@
+// Typed questions go to the Kissmet chat server (apps/chat-worker), which holds
+// the API key. Free users get a few a day; the count lives on this phone.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { Person } from "@kissmet/engine";
+import type { Answer } from "@/lib/answers";
+
+/** Set in apps/mobile/.env as EXPO_PUBLIC_CHAT_URL=https://kissmet-chat.<you>.workers.dev */
+export const CHAT_URL = process.env.EXPO_PUBLIC_CHAT_URL?.replace(/\/$/, "") ?? "";
+export const FREE_PER_DAY = 3;
+const KEY = "kissmet.chat.used.v1";
+
+const todayKey = () => new Date().toISOString().slice(0, 10);
+
+export async function usedToday(): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(KEY);
+    const v = raw ? (JSON.parse(raw) as { day: string; n: number }) : null;
+    return v && v.day === todayKey() ? v.n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function markUsed() {
+  const n = (await usedToday()) + 1;
+  await AsyncStorage.setItem(KEY, JSON.stringify({ day: todayKey(), n })).catch(() => {});
+}
+
+export class ChatError extends Error {}
+
+export async function askServer(a: Person, b: Person, question: string, history: { q: string; a: string }[], tz: string): Promise<Answer> {
+  if (!CHAT_URL) throw new ChatError("Typed questions aren't switched on yet. Tap a question below.");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const res = await fetch(`${CHAT_URL}/ask`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ a, b, question, history: history.slice(-3), tz }),
+      signal: controller.signal,
+    });
+    const body = (await res.json().catch(() => ({}))) as { answer?: Answer; error?: string };
+    if (!res.ok || !body.answer) throw new ChatError(body.error ?? "The reader is unavailable right now.");
+    await markUsed();
+    return body.answer;
+  } catch (e) {
+    if (e instanceof ChatError) throw e;
+    throw new ChatError("Couldn't reach the reader. Check your connection.");
+  } finally {
+    clearTimeout(timer);
+  }
+}

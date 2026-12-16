@@ -132,6 +132,12 @@ function Revealed({ r }: { r: Reading }) {
     <View style={{ gap: 14 }}>
       <MergingCircles a={c.A.name} b={c.B.name} score={c.overall} />
       <FadeIn delay={1100}><Text style={s.verdict}>{verdict(c.overall)}</Text></FadeIn>
+      <FadeIn delay={1250}>
+        <PressableScale onPress={() => router.push("/ask")} style={s.ask} accessibilityLabel={`Ask about ${c.B.name}`}>
+          <Text style={s.askText}>Ask about {c.B.name}</Text>
+          <Text style={s.askSub}>Will they cause trouble? Can I trust them? Instant answers.</Text>
+        </PressableScale>
+      </FadeIn>
 
       <Section title="Five readings" delay={next()}>
         {READINGS.map(([k, label], j) => (
@@ -257,5 +263,8 @@ const s = StyleSheet.create({
   kootaName: { color: C.mute, fontSize: 11, textAlign: "center" },
   locked: { borderStyle: "dashed", borderColor: C.gold },
   lockTitle: { color: C.gold, fontSize: 16, fontFamily: F.display },
+  ask: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: "center", backgroundColor: "rgba(212,175,98,0.08)", gap: 4 },
+  askText: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
+  askSub: { color: C.mute, fontSize: 12, textAlign: "center" },
   caveat: { color: C.mute, fontSize: 12, textAlign: "center", marginTop: 4 },
 });

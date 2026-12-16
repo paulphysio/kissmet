@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import { compatibility, dailyFacts, digest } from "@kissmet/engine";
-import { MODEL, WriterRefusal, writeNotification, writeReport } from "../src/index";
+import { answerQuestion, MODEL, WriterRefusal, writeNotification, writeReport } from "../src/index";
 
 const d = digest(compatibility(
   { name: "Ember", birth: { date: "1999-03-21", time: "07:45", tz: "Africa/Lagos", lat: 6.52, lon: 3.38 } },
@@ -53,5 +53,23 @@ describe("writeNotification", () => {
     const { client, calls } = fake([{ stop_reason: "end_turn", parsed_output: { text: "ok" } }]);
     await writeNotification(d, today, { client });
     expect(calls[0].messages[0].content).not.toMatch(/cycle|period|luteal/i);
+  });
+});
+
+describe("answerQuestion", () => {
+  it("sends the question, digest and today, capped in length", async () => {
+    const { client, calls } = fake([{ stop_reason: "end_turn", parsed_output: { verdict: " Mostly calm. ", bullets: ["a", "b", "c", "d", "e"], tip: "Ask." } }]);
+    const a = await answerQuestion(d, today, `Will Tide cause trouble? ${"x".repeat(500)}`, [], { client });
+    expect(a).toEqual({ verdict: "Mostly calm.", bullets: ["a", "b", "c", "d"], tip: "Ask." });
+    const content: string = calls[0].messages[0].content;
+    expect(calls[0].model).toBe(MODEL);
+    expect(content).toContain("Will Tide cause trouble?");
+    expect(content).toContain("<today>");
+    expect(content.match(/x+/g)!.some((m) => m.length > 300)).toBe(false);
+  });
+  it("rejects empty questions and surfaces refusals", async () => {
+    const { client } = fake([{ stop_reason: "refusal", parsed_output: null }]);
+    await expect(answerQuestion(d, today, "   ", [], { client })).rejects.toThrow("Empty");
+    await expect(answerQuestion(d, today, "hi", [], { client })).rejects.toBeInstanceOf(WriterRefusal);
   });
 });
