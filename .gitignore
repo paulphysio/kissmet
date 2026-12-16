@@ -7,3 +7,4 @@ dist/
 .next/
 .wrangler
 .dev.vars
+!.env.example
