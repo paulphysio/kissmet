@@ -136,6 +136,7 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
   const next = () => 500 + 130 * i++;
   const light = p.witch.light === "day" ? "Born by daylight" : p.witch.light === "night" ? "Born by night" : "Add a birth time to see the light";
   const openQuiz = () => router.push({ pathname: "/quiz", params: { id: saved.id } });
+  const openDreams = () => router.push({ pathname: "/quiz", params: { id: saved.id, part: "dreams" } });
 
   return (
     <View style={{ gap: 14 }}>
@@ -172,11 +173,37 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
         <FadeIn delay={next()}>
           <PressableScale onPress={openQuiz} style={[s.card, s.invite]} accessibilityLabel="Take the witchy quiz">
             <Text style={s.secTitle}>Witchy analysis</Text>
-            <Text style={s.body}>{isMe ? "Four quick questions and your chart reveal your full witch type." : `Answer four questions about ${p.name} to reveal their full witch type.`}</Text>
+            <Text style={s.body}>{isMe ? "Six quick questions, your chart and your dreams reveal your full witch type." : `Answer six questions about ${p.name} to reveal their full witch type and dreams.`}</Text>
             <Text style={s.linkText}>Take the quiz ›</Text>
           </PressableScale>
         </FadeIn>
       )}
+
+      {w && (w.dream ? (
+        <FadeIn delay={next()}>
+          <View style={[s.card, s.dreamCard]}>
+            <Text style={s.secTitle}>☾ Dream reading</Text>
+            <Text style={s.body}>{w.dream.style}</Text>
+            <Text style={s.label}>Dream hour</Text>
+            <Text style={s.body}>{w.dream.hour}</Text>
+            <Text style={s.label}>{isMe ? "How you dream" : "How they dream"}</Text>
+            <Text style={s.body}>{w.dream.recall}</Text>
+            <Text style={s.label}>Lately: {w.dream.theme.label.toLowerCase()}</Text>
+            <Text style={s.body}>{w.dream.theme.meaning}</Text>
+            <Divider />
+            <Text style={s.label}>Tonight</Text>
+            <Text style={s.body}>{w.dream.ritual}</Text>
+          </View>
+        </FadeIn>
+      ) : (
+        <FadeIn delay={next()}>
+          <PressableScale onPress={openDreams} style={[s.card, s.invite]} accessibilityLabel="Add the dream part of the quiz">
+            <Text style={s.secTitle}>☾ Dream reading</Text>
+            <Text style={s.body}>{isMe ? "Two more questions about your dreams: when they come, and what they mean." : `Two more questions about ${p.name}'s dreams.`}</Text>
+            <Text style={s.linkText}>Add the dream part ›</Text>
+          </PressableScale>
+        </FadeIn>
+      ))}
 
       <FadeIn delay={next()}>
         <PressableScale
@@ -315,6 +342,7 @@ const s = StyleSheet.create({
   incant: { color: C.ink, fontSize: 18, fontFamily: F.serif, textAlign: "center" },
   card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
   witchy: { borderColor: C.rose },
+  dreamCard: { borderColor: C.violet, backgroundColor: "rgba(27,42,85,0.55)" },
   invite: { borderColor: C.rose, borderStyle: "dashed" },
   secTitle: { color: C.rose, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
   label: { color: C.gold, fontSize: 13, fontFamily: F.display, marginTop: 4 },

@@ -1,15 +1,17 @@
-// Witchy quiz: four questions, one at a time, then back to the profile.
+// Witchy quiz: six questions (four witchy, two dreams), one at a time, then back
+// to the profile. ?part=dreams asks only the two dream questions.
 import { useEffect, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeIn, PressableScale, Starfield, success, tap, useReducedMotion, SoundToggle } from "@/components/motion";
 import { Inlay, Rosette } from "@/components/Ornament";
 import { getProfile, saveQuiz, useProfiles } from "@/lib/profiles";
-import { QUESTIONS, type QuizAnswers } from "@/lib/witch";
+import { DREAM_STEP, QUESTIONS, type QuizAnswers } from "@/lib/witch";
 import { C, F } from "@/lib/theme";
 
 type Partial4 = Partial<Omit<QuizAnswers, "taken">>;
+const WITCHY = ["element", "hour", "craft", "mood"] as const;
 
 function Spinning() {
   const [v] = useState(() => new Animated.Value(0));
@@ -26,10 +28,13 @@ function Spinning() {
 
 export default function Quiz() {
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, part } = useLocalSearchParams<{ id: string; part?: string }>();
   const { ready } = useProfiles();
   const saved = getProfile(id);
-  const [step, setStep] = useState(0);
+  // Only jump to the dreams if the first four are already answered.
+  const dreamsOnly = part === "dreams" && WITCHY.every((k) => saved?.quiz?.[k]);
+  const first = dreamsOnly ? DREAM_STEP : 0;
+  const [step, setStep] = useState(first);
   const [answers, setAnswers] = useState<Partial4>(() => saved?.quiz ?? {});
   const [casting, setCasting] = useState(false);
 
@@ -44,6 +49,8 @@ export default function Quiz() {
 
   const them = saved.isMe ? undefined : saved.draft.name;
   const q = QUESTIONS[step];
+  const inDreams = step >= DREAM_STEP;
+  const many = q.options.length > 6;
 
   const pick = (value: string) => {
     tap();
@@ -60,7 +67,7 @@ export default function Quiz() {
       <Starfield count={30} />
       <View style={[s.page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}>
         <View style={s.topBar}>
-          <PressableScale onPress={() => (step > 0 && !casting ? setStep(step - 1) : router.back())} style={s.back} accessibilityLabel="Back">
+          <PressableScale onPress={() => (step > first && !casting ? setStep(step - 1) : router.back())} style={s.back} accessibilityLabel="Back">
             <Text style={s.backText}>‹</Text>
           </PressableScale>
           <View style={s.dots} accessibilityLabel={`Question ${step + 1} of ${QUESTIONS.length}`}>
@@ -72,18 +79,21 @@ export default function Quiz() {
         {casting ? (
           <View style={s.casting}>
             <Spinning />
-            <Text style={s.incant}>Casting {them ? `${them}'s` : "your"} reading…</Text>
+            <Text style={s.incant}>{inDreams ? "Reading the dreams…" : `Casting ${them ? `${them}'s` : "your"} reading…`}</Text>
           </View>
         ) : (
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
           <FadeIn key={step} from={20}>
-            <Text style={s.kicker}>Witchy analysis · {step + 1} of {QUESTIONS.length}</Text>
+            <Text style={s.kicker}>
+              {inDreams ? `Dreams · ${step - DREAM_STEP + 1} of ${QUESTIONS.length - DREAM_STEP}` : `Witchy analysis · ${step + 1} of ${DREAM_STEP}`}
+            </Text>
             <Text style={s.h1}>{q.ask(them)}</Text>
             <View style={s.grid}>
               {q.options.map((o, j) => {
                 const on = answers[q.key] === o.value;
                 return (
                   <FadeIn key={o.value} delay={80 + j * 60} style={s.cell}>
-                    <PressableScale onPress={() => pick(o.value)} style={[s.option, on && s.optionOn]} accessibilityLabel={o.label} haptic={false}>
+                    <PressableScale onPress={() => pick(o.value)} style={[s.option, many && s.optionTight, on && s.optionOn]} accessibilityLabel={o.label} haptic={false}>
                       <Text style={s.optGlyph}>{o.glyph}</Text>
                       <Text style={s.optLabel}>{o.label}</Text>
                     </PressableScale>
@@ -92,6 +102,7 @@ export default function Quiz() {
               })}
             </View>
           </FadeIn>
+          </ScrollView>
         )}
       </View>
     </View>
@@ -113,6 +124,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -6 },
   cell: { width: "50%", padding: 6 },
   option: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, paddingVertical: 22, alignItems: "center", gap: 8 },
+  optionTight: { paddingVertical: 14, gap: 4 },
   optionOn: { borderColor: C.rose, backgroundColor: "rgba(212,175,98,0.12)" },
   optGlyph: { color: C.gold, fontSize: 32 },
   optLabel: { color: C.ink, fontSize: 15, fontFamily: F.display },
