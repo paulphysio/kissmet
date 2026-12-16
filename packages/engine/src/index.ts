@@ -1,15 +1,15 @@
 // Kissmet compatibility engine: one call turns two people's birth data into
 // scores and facts. No randomness, no AI: the same inputs always give the same output.
-import { buildChart, type Chart } from "./astro.js";
-import { bazi, type BaziResult } from "./bazi.js";
-import { bloodGroup, lifePath, numerology, type BloodGroup, type NumerologyResult } from "./numerology.js";
-import { resolveBirth, type BirthInput } from "./time.js";
-import { vedic, type VedicResult } from "./vedic.js";
-import { western, type WesternResult } from "./western.js";
+import { buildChart, type Chart } from "./astro";
+import { bazi, type BaziResult } from "./bazi";
+import { bloodGroup, lifePath, numerology, type BloodGroup, type NumerologyResult } from "./numerology";
+import { resolveBirth, type BirthInput } from "./time";
+import { vedic, type VedicResult } from "./vedic";
+import { western, type WesternResult } from "./western";
 
-export * from "./astro.js";
-export * from "./time.js";
-export { bestDates, dailyFacts, type DailyFacts, type GoodDate } from "./daily.js";
+export * from "./astro";
+export * from "./time";
+export { bestDates, dailyFacts, type DailyFacts, type GoodDate } from "./daily";
 export type { WesternResult, VedicResult, BaziResult, NumerologyResult };
 
 export interface Person {

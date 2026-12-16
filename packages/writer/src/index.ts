@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { DailyFacts, Digest } from "@kissmet/engine";
-import { INTIMACY_TASK, NOTIFICATION_TASK, REPORT_TASK, VOICE } from "./voice.js";
+import { INTIMACY_TASK, NOTIFICATION_TASK, REPORT_TASK, VOICE } from "./voice";
 
 export const MODEL = "claude-haiku-5-5";
 

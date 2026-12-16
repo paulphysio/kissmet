@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   ascendant, bestDates, buildChart, compatibility, dailyFacts, digest,
   positionsAt, resolveBirth, signOf, type Person,
-} from "../src/index.js";
-import { baziChart } from "../src/bazi.js";
-import { lifePath, numerology } from "../src/numerology.js";
+} from "../src/index";
+import { baziChart } from "../src/bazi";
+import { lifePath, numerology } from "../src/numerology";
 
 const ada: Person = { name: "Ember", birth: { date: "1999-03-21", time: "07:45", tz: "Africa/Lagos", lat: 6.5244, lon: 3.3792 }, bloodGroup: "O" };
 const ravi: Person = { name: "Tide", birth: { date: "1997-11-02", time: "22:10", tz: "Asia/Kolkata", lat: 12.9716, lon: 77.5946 }, bloodGroup: "A" };

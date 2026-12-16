@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import { compatibility, dailyFacts, digest } from "@kissmet/engine";
-import { MODEL, WriterRefusal, writeNotification, writeReport } from "../src/index.js";
+import { MODEL, WriterRefusal, writeNotification, writeReport } from "../src/index";
 
 const d = digest(compatibility(
   { name: "Ember", birth: { date: "1999-03-21", time: "07:45", tz: "Africa/Lagos", lat: 6.52, lon: 3.38 } },

@@ -1,8 +1,8 @@
 // Transit-based facts for daily task notifications and the best-dates calendar.
 // Everything here is deterministic: the writer turns these facts into words.
-import { type Chart, type Planet, positionsAt, signOf, norm360 } from "./astro.js";
-import { ASPECTS, conjTone, type AspectName } from "./western.js";
-import { tzOffsetMs } from "./time.js";
+import { type Chart, type Planet, positionsAt, signOf, norm360 } from "./astro";
+import { ASPECTS, conjTone, type AspectName } from "./western";
+import { tzOffsetMs } from "./time";
 
 export interface TransitHit { transit: Planet; natal: Planet; aspect: AspectName; tone: number; strength: number }
 

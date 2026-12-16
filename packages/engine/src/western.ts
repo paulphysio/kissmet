@@ -1,5 +1,5 @@
 // Western synastry: aspects between two charts, house overlays and theme scores.
-import { type Chart, type Point, elementOf, houseIn, norm360, signOf } from "./astro.js";
+import { type Chart, type Point, elementOf, houseIn, norm360, signOf } from "./astro";
 
 export type AspectName = "conjunction" | "sextile" | "square" | "trine" | "opposition";
 

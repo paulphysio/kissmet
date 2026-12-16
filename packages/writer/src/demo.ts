@@ -1,7 +1,7 @@
 // npm run demo            → engine scores, best dates and today's facts (no API key needed)
 // npm run demo -- --write → also writes the report and a notification with Claude Haiku 5.5
 import { bestDates, compatibility, dailyFacts, digest, type Person } from "@kissmet/engine";
-import { writeNotification, writeReport } from "./index.js";
+import { writeNotification, writeReport } from "./index";
 
 const ember: Person = { name: "Ember", birth: { date: "1999-03-21", time: "07:45", tz: "Africa/Lagos", lat: 6.5244, lon: 3.3792 }, bloodGroup: "O" };
 const tide: Person = { name: "Tide", birth: { date: "1997-11-02", time: "22:10", tz: "Asia/Kolkata", lat: 12.9716, lon: 77.5946 }, bloodGroup: "A" };

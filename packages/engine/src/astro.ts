@@ -1,6 +1,6 @@
 // Planet positions (tropical, geocentric, true ecliptic of date) via astronomy-engine.
 import * as Astronomy from "astronomy-engine";
-import type { ResolvedBirth } from "./time.js";
+import type { ResolvedBirth } from "./time";
 
 export const PLANETS = [
   "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",

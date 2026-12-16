@@ -2,9 +2,9 @@
 // turns at Lichun (Sun at 315°) and each month at every 30° of solar longitude
 // from there. The day pillar is the 60-day cycle counted from the civil date.
 import * as Astronomy from "astronomy-engine";
-import { julianDayNumber } from "./time.js";
-import type { Chart } from "./astro.js";
-import { norm360 } from "./astro.js";
+import { julianDayNumber } from "./time";
+import type { Chart } from "./astro";
+import { norm360 } from "./astro";
 
 export const STEMS = ["Jia", "Yi", "Bing", "Ding", "Wu", "Ji", "Geng", "Xin", "Ren", "Gui"];
 export const BRANCHES = ["Zi", "Chou", "Yin", "Mao", "Chen", "Si", "Wu", "Wei", "Shen", "You", "Xu", "Hai"];

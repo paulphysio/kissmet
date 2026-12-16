@@ -1,0 +1,142 @@
+// Three-step flow: intro → you → them. Each step slides in from the side
+// it comes from; the starfield stays put behind them.
+import { useEffect, useState, type ReactNode } from "react";
+import { Animated, Easing, Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { emptyPerson, PersonForm, personValid, type PersonDraft } from "@/components/PersonForm";
+import { FadeIn, PressableScale, Starfield, thud, useReducedMotion } from "@/components/motion";
+import { Orbit } from "@/components/Orbit";
+import { setPair, toPerson } from "@/lib/pair";
+import { C } from "@/lib/theme";
+
+type Step = 0 | 1 | 2;
+
+function Slide({ dir, children }: { dir: 1 | -1; children: ReactNode }) {
+  const [v] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: reduced ? 1 : 380, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, reduced]);
+  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [dir * 48, 0] });
+  return <Animated.View style={{ opacity: v, transform: [{ translateX }] }}>{children}</Animated.View>;
+}
+
+function Dots({ step }: { step: Step }) {
+  return (
+    <View style={s.dots} accessibilityLabel={`Step ${step} of 2`}>
+      {[1, 2].map((i) => <View key={i} style={[s.dot, i <= step && s.dotOn, i === step && s.dotNow]} />)}
+    </View>
+  );
+}
+
+export default function Home() {
+  const insets = useSafeAreaInsets();
+  const [step, setStep] = useState<Step>(0);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [a, setA] = useState<PersonDraft>(emptyPerson);
+  const [b, setB] = useState<PersonDraft>(emptyPerson);
+  const [tried, setTried] = useState(false);
+  const [kb, setKb] = useState(0);
+
+  // Android edge-to-edge doesn't shrink the screen for the keyboard: pad for it.
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKb(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+
+  const goTo = (next: Step) => {
+    setDir(next > step ? 1 : -1);
+    setTried(false);
+    setStep(next);
+  };
+
+  const next = () => {
+    const current = step === 1 ? a : b;
+    if (!personValid(current)) { setTried(true); return; }
+    Keyboard.dismiss();
+    if (step === 1) return goTo(2);
+    thud();
+    setPair(toPerson(a), toPerson(b));
+    router.push("/result");
+  };
+
+  return (
+    <View style={s.root}>
+      <Starfield />
+      <ScrollView
+        contentContainerStyle={[s.page, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 + kb }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {step === 0 ? (
+          <Slide key="intro" dir={dir}>
+            <View style={s.hero}>
+              <FadeIn delay={100}><Orbit size={210} /></FadeIn>
+              <FadeIn delay={300}><Text style={s.brand}>Kissmet</Text></FadeIn>
+              <FadeIn delay={450}>
+                <Text style={s.tag}>Four systems of astrology. One honest answer about the two of you.</Text>
+              </FadeIn>
+              <FadeIn delay={650} style={s.ctaWrap}>
+                <PressableScale onPress={() => goTo(1)} style={s.cta} accessibilityLabel="Start a reading">
+                  <Text style={s.ctaText}>Start a reading</Text>
+                </PressableScale>
+              </FadeIn>
+              <FadeIn delay={800}>
+                <Text style={s.fine}>Works for anyone whose birthday you know. Birth data stays on this phone.</Text>
+              </FadeIn>
+            </View>
+          </Slide>
+        ) : (
+          <Slide key={`step-${step}`} dir={dir}>
+            <View style={s.topBar}>
+              <PressableScale onPress={() => goTo(step === 1 ? 0 : 1)} style={s.back} accessibilityLabel="Back">
+                <Text style={s.backText}>‹</Text>
+              </PressableScale>
+              <Dots step={step} />
+              <View style={s.back} />
+            </View>
+            <Text style={s.h1}>{step === 1 ? "Start with you" : "Now, them"}</Text>
+            <Text style={s.lede}>
+              {step === 1
+                ? "A codename is enough. Nobody sees your real name."
+                : `Who are you reading${a.name.trim() ? ` ${a.name.trim()}` : ""} with? Their exact birth time sharpens the reading.`}
+            </Text>
+            <PersonForm
+              value={step === 1 ? a : b}
+              onChange={step === 1 ? setA : setB}
+              showErrors={tried}
+              namePlaceholder={step === 1 ? "e.g. Ember" : "e.g. Tide"}
+            />
+            {tried && <Text style={s.err}>Add a codename, a valid birth date and a city to continue.</Text>}
+            <PressableScale onPress={next} style={[s.cta, { marginTop: 16 }]} accessibilityLabel={step === 1 ? "Next" : "Read our match"}>
+              <Text style={s.ctaText}>{step === 1 ? "Next" : "Read our match"}</Text>
+            </PressableScale>
+          </Slide>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  page: { paddingHorizontal: 16, flexGrow: 1 },
+  hero: { alignItems: "center", paddingTop: 48, gap: 14 },
+  brand: { color: C.ink, fontSize: 46, fontWeight: "800", letterSpacing: -1, textAlign: "center", marginTop: 8 },
+  tag: { color: C.mute, fontSize: 17, lineHeight: 24, textAlign: "center", paddingHorizontal: 12 },
+  ctaWrap: { alignSelf: "stretch", marginTop: 18 },
+  fine: { color: C.mute, fontSize: 12, textAlign: "center", opacity: 0.8, paddingHorizontal: 24 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
+  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  backText: { color: C.ink, fontSize: 34, lineHeight: 36 },
+  dots: { flexDirection: "row", gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.cardEdge },
+  dotOn: { backgroundColor: C.rose },
+  dotNow: { width: 24 },
+  h1: { color: C.ink, fontSize: 32, fontWeight: "800", letterSpacing: -0.5 },
+  lede: { color: C.mute, fontSize: 15, lineHeight: 21, marginTop: 6, marginBottom: 16 },
+  err: { color: C.warn, fontSize: 14, marginTop: 12 },
+  cta: { backgroundColor: C.rose, borderRadius: 16, paddingVertical: 17, alignItems: "center" },
+  ctaText: { color: "#1a0b1f", fontSize: 17, fontWeight: "800" },
+});

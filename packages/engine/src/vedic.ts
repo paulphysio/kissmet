@@ -8,7 +8,7 @@
 // TODO(verify): cross-check totals against two established kundli calculators
 // for at least 10 known pairs before launch, especially the Vashya table, which
 // varies between published sources.
-import { type Chart, lahiriAyanamsa, norm360 } from "./astro.js";
+import { type Chart, lahiriAyanamsa, norm360 } from "./astro";
 
 export const NAKSHATRAS = [
   "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu",
