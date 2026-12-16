@@ -1,7 +1,8 @@
-// Antique gold ornaments: a floral rosette "inlay" that sits faintly behind a
-// screen, and a small divider for section breaks. Pure SVG, no image assets.
+// Antique gold ornaments: the blurred floral inlay behind every screen, a crisp
+// rosette for loaders, and a small divider for section breaks. The inlay image
+// is drawn and blurred by scripts/make-inlay.mjs (original art).
 import { useEffect, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
 import { useReducedMotion } from "@/components/motion";
 import { C } from "@/lib/theme";
@@ -32,8 +33,11 @@ export function Rosette({ size = 320, opacity = 0.16 }: { size?: number; opacity
   );
 }
 
-/** Full-screen backdrop: a cosmic-blue haze and a slowly turning rosette. */
-export function Inlay({ top = -60, size = 420 }: { top?: number; size?: number }) {
+const FLORAL = require("../../assets/images/inlay-floral.png");
+
+/** Full-screen backdrop: a cosmic-blue haze, a big blurred floral medallion
+ *  turning slowly at the top, and a smaller one counter-turning in the corner. */
+export function Inlay({ top = -70, size = 460 }: { top?: number; size?: number }) {
   const [spin] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
   useEffect(() => {
@@ -43,6 +47,8 @@ export function Inlay({ top = -60, size = 420 }: { top?: number; size?: number }
     return () => loop.stop();
   }, [spin, reduced]);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const rotateBack = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-360deg"] });
+  const small = Math.round(size * 0.72);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
@@ -55,7 +61,10 @@ export function Inlay({ top = -60, size = 420 }: { top?: number; size?: number }
         <Circle cx="50%" cy="18%" r="80%" fill="url(#haze)" />
       </Svg>
       <Animated.View style={[s.rosette, { top, transform: [{ rotate }] }]}>
-        <Rosette size={size} />
+        <Image source={FLORAL} style={{ width: size, height: size, opacity: 0.38 }} fadeDuration={0} />
+      </Animated.View>
+      <Animated.View style={[s.corner, { right: -small * 0.38, bottom: -small * 0.32, transform: [{ rotate: rotateBack }] }]}>
+        <Image source={FLORAL} style={{ width: small, height: small, opacity: 0.17 }} fadeDuration={0} />
       </Animated.View>
     </View>
   );
@@ -74,6 +83,7 @@ export function Divider({ style, glyph = "✦" }: { style?: StyleProp<ViewStyle>
 
 const s = StyleSheet.create({
   rosette: { position: "absolute", alignSelf: "center" },
+  corner: { position: "absolute" },
   div: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 6 },
   line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.rose, opacity: 0.5 },
   glyph: { color: C.rose, fontSize: 12 },
