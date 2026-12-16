@@ -29,6 +29,7 @@ export default function People() {
   const { ready, profiles } = useProfiles();
   const signs = useMemo(() => new Map(profiles.map((p) => [p.id, sunSign(p)])), [profiles]);
   const hasMe = profiles.some((p) => p.isMe);
+  const canCompare = hasMe && profiles.filter((p) => !p.isMe).length >= 2;
 
   const remove = (p: SavedProfile) =>
     Alert.alert(`Delete ${p.draft.name}?`, "Their details are removed from this phone.", [
@@ -102,6 +103,14 @@ export default function People() {
             {profiles.length === 0 && hasMe === false && (
               <Text style={s.empty}>People you read are saved here, on this phone only.</Text>
             )}
+            {canCompare && (
+              <FadeIn delay={profiles.length * 50 + 40}>
+                <PressableScale onPress={() => router.push("/compare")} style={s.compare} accessibilityLabel="Compare people side by side">
+                  <Text style={s.compareText}>⚖  Compare side by side</Text>
+                  <Text style={s.sub}>Two or three people against you</Text>
+                </PressableScale>
+              </FadeIn>
+            )}
             <FadeIn delay={profiles.length * 50 + 80}>
               <PressableScale onPress={() => router.push({ pathname: "/me", params: { add: "1" } })} style={s.cta} accessibilityLabel="Add someone">
                 <Shine /><Text style={s.ctaText}>Add someone</Text>
@@ -133,6 +142,8 @@ const s = StyleSheet.create({
   del: { width: 44, height: 56, alignItems: "center", justifyContent: "center" },
   delText: { color: C.mute, fontSize: 22 },
   empty: { color: C.mute, fontSize: 14, textAlign: "center", padding: 16 },
+  compare: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center", backgroundColor: "rgba(212,175,98,0.08)", marginTop: 8 },
+  compareText: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
   cta: { backgroundColor: C.rose, borderRadius: 16, overflow: "hidden", paddingVertical: 17, alignItems: "center", marginTop: 8 },
   ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },
 });
