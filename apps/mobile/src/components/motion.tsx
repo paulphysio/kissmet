@@ -51,9 +51,9 @@ export function FadeIn({ delay = 0, from = 16, children, style }: {
 }
 
 /** A button that sinks slightly when pressed, with a haptic tick. */
-export function PressableScale({ onPress, children, style, disabled, haptic = true, accessibilityLabel }: {
+export function PressableScale({ onPress, children, style, disabled, selected, haptic = true, accessibilityLabel }: {
   onPress: () => void; children: ReactNode; style?: StyleProp<ViewStyle>;
-  disabled?: boolean; haptic?: boolean; accessibilityLabel?: string;
+  disabled?: boolean; selected?: boolean; haptic?: boolean; accessibilityLabel?: string;
 }) {
   const [scale] = useState(() => new Animated.Value(1));
   const to = (v: number) => Animated.spring(scale, { toValue: v, speed: 40, bounciness: 6, useNativeDriver: true }).start();
@@ -62,6 +62,8 @@ export function PressableScale({ onPress, children, style, disabled, haptic = tr
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: Boolean(disabled), selected }}
+      aria-selected={selected}
       onPressIn={() => to(0.96)}
       onPressOut={() => to(1)}
       onPress={() => { if (haptic) tap(); onPress(); }}

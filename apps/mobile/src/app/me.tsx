@@ -14,7 +14,7 @@ import { getMeProfile, getProfile, saveProfile, useProfiles, type SavedProfile }
 import { cardOfTheDay, type Card } from "@/lib/tarot";
 import { HAND } from "@/lib/palm";
 import { FACE } from "@/lib/face";
-import { witchReading } from "@/lib/witch";
+import { mainElement, witchReading } from "@/lib/witch";
 import { C, F, tint } from "@/lib/theme";
 
 const SIGN: Record<string, string> = {
@@ -144,7 +144,7 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
       <FadeIn>
         <View style={s.hero}>
           <View style={s.heroRosette}><Rosette size={250} opacity={0.35} /></View>
-          <Text style={s.glyph}>{ELEMENT_GLYPH[w ? saved.quiz!.element : p.witch.element]}</Text>
+          <Text style={s.glyph}>{ELEMENT_GLYPH[w ? mainElement(saved.quiz!) : p.witch.element]}</Text>
           <Text style={s.kicker}>{isMe ? `${p.name}, you are` : `${p.name} is`}</Text>
           <Text style={s.title}>{w ? w.title : p.witch.title}</Text>
           <Text style={s.incant}>{w ? p.witch.title : `${cap(p.witch.element)} witch`} · {light}</Text>
@@ -157,13 +157,17 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
             <Text style={s.secTitle}>Witchy analysis</Text>
             <Text style={s.body}>{w.blend}</Text>
             <Divider />
-            <Text style={s.label}>{w.craft.name}</Text>
-            <Text style={s.body}>{w.craft.power}</Text>
+            {w.crafts.map((c) => (
+              <View key={c.name} style={s.pair}>
+                <Text style={s.label}>{c.name}</Text>
+                <Text style={s.body}>{c.power}</Text>
+              </View>
+            ))}
             <Text style={s.label}>Power hour</Text>
             <Text style={s.body}>{w.hour}</Text>
             <Text style={s.label}>Right now</Text>
             <Text style={s.body}>{w.now}</Text>
-            <Text style={s.label}>For the next three days</Text>
+            <Text style={s.label}>For the next few days</Text>
             {w.ritual.map((r, j) => <Text key={r} style={s.body}>{j + 1}. {r}</Text>)}
             <PressableScale onPress={openQuiz} style={s.link} accessibilityLabel="Retake the witchy quiz">
               <Text style={s.linkText}>Retake the quiz</Text>
@@ -189,8 +193,12 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
             <Text style={s.body}>{w.dream.hour}</Text>
             <Text style={s.label}>{isMe ? "How you dream" : "How they dream"}</Text>
             <Text style={s.body}>{w.dream.recall}</Text>
-            <Text style={s.label}>Lately: {w.dream.theme.label.toLowerCase()}</Text>
-            <Text style={s.body}>{w.dream.theme.meaning}</Text>
+            {w.dream.themes.map((t) => (
+              <View key={t.label} style={s.pair}>
+                <Text style={s.label}>Lately: {t.label.toLowerCase()}</Text>
+                <Text style={s.body}>{t.meaning}</Text>
+              </View>
+            ))}
             <Divider />
             <Text style={s.label}>Tonight</Text>
             <Text style={s.body}>{w.dream.ritual}</Text>
@@ -350,6 +358,7 @@ function Row({ k, v, note }: { k: string; v: string; note: string }) {
 }
 
 const s = StyleSheet.create({
+  pair: { gap: 8 },
   root: { flex: 1, backgroundColor: C.bg },
   page: { paddingHorizontal: 16, flexGrow: 1 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },

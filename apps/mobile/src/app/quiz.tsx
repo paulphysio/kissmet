@@ -1,5 +1,6 @@
 // Witchy quiz: six questions (four witchy, two dreams), one at a time, then back
-// to the profile. ?part=dreams asks only the two dream questions.
+// to the profile. ?part=dreams asks only the two dream questions. Questions with
+// a max above 1 take several answers and wait for Next; the rest move on at a tap.
 import { useEffect, useState } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -7,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeIn, PressableScale, Starfield, success, tap, useReducedMotion, SoundToggle } from "@/components/motion";
 import { Inlay, Rosette } from "@/components/Ornament";
 import { getProfile, saveQuiz, useProfiles } from "@/lib/profiles";
-import { DREAM_STEP, QUESTIONS, type QuizAnswers } from "@/lib/witch";
+import { DREAM_STEP, many, QUESTIONS, type QuizAnswers } from "@/lib/witch";
 import { C, F, tint } from "@/lib/theme";
 
 type Partial4 = Partial<Omit<QuizAnswers, "taken">>;
@@ -50,15 +51,29 @@ export default function Quiz() {
   const them = saved.isMe ? undefined : saved.draft.name;
   const q = QUESTIONS[step];
   const inDreams = step >= DREAM_STEP;
-  const many = q.options.length > 6;
+  const tight = q.options.length > 6;
+  const max = q.max ?? 1;
+  const multi = max > 1;
+  const chosen = many(answers[q.key] as string | string[] | undefined);
 
-  const pick = (value: string) => {
-    tap();
-    const next = { ...answers, [q.key]: value } as Partial4;
-    setAnswers(next);
+  const advance = (next: Partial4) => {
     if (step < QUESTIONS.length - 1) { setStep(step + 1); return; }
     saveQuiz(saved.id, { ...(next as Omit<QuizAnswers, "taken">), taken: new Date().toISOString().slice(0, 10) });
     setCasting(true);
+  };
+
+  const pick = (value: string) => {
+    tap();
+    if (!multi) {
+      const next = { ...answers, [q.key]: value } as Partial4;
+      setAnswers(next);
+      advance(next);
+      return;
+    }
+    // Toggle; past the limit, the earliest pick makes room for the new one.
+    let list = chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value];
+    if (list.length > max) list = list.slice(list.length - max);
+    setAnswers({ ...answers, [q.key]: list } as Partial4);
   };
 
   return (
@@ -87,13 +102,16 @@ export default function Quiz() {
             <Text style={s.kicker}>
               {inDreams ? `Dreams · ${step - DREAM_STEP + 1} of ${QUESTIONS.length - DREAM_STEP}` : `Witchy analysis · ${step + 1} of ${DREAM_STEP}`}
             </Text>
-            <Text style={s.h1}>{q.ask(them)}</Text>
+            <Text style={[s.h1, multi && s.h1Multi]}>{q.ask(them)}</Text>
+            {multi && <Text style={s.hint}>Pick up to {max}. Your first pick leads the reading.</Text>}
             <View style={s.grid}>
               {q.options.map((o, j) => {
-                const on = answers[q.key] === o.value;
+                const on = chosen.includes(o.value);
+                const order = multi && on ? chosen.indexOf(o.value) + 1 : 0;
                 return (
                   <FadeIn key={o.value} delay={80 + j * 60} style={s.cell}>
-                    <PressableScale onPress={() => pick(o.value)} style={[s.option, many && s.optionTight, on && s.optionOn]} accessibilityLabel={o.label} haptic={false}>
+                    <PressableScale onPress={() => pick(o.value)} style={[s.option, tight && s.optionTight, on && s.optionOn]} accessibilityLabel={o.label} selected={on} haptic={false}>
+                      {order > 0 && <Text style={s.badge}>{order}</Text>}
                       <Text style={s.optGlyph}>{o.glyph}</Text>
                       <Text style={s.optLabel}>{o.label}</Text>
                     </PressableScale>
@@ -101,6 +119,16 @@ export default function Quiz() {
                 );
               })}
             </View>
+            {multi && (
+              <PressableScale
+                onPress={() => advance(answers)}
+                disabled={!chosen.length}
+                style={s.next}
+                accessibilityLabel={step < QUESTIONS.length - 1 ? "Next question" : "Finish the quiz"}
+              >
+                <Text style={s.nextText}>{chosen.length ? (step < QUESTIONS.length - 1 ? "Next" : "Reveal") : "Pick at least one"}</Text>
+              </PressableScale>
+            )}
           </FadeIn>
           </ScrollView>
         )}
@@ -121,6 +149,11 @@ const s = StyleSheet.create({
   dotNow: { width: 24 },
   kicker: { color: C.mute, fontSize: 12, fontFamily: F.display, letterSpacing: 2, textTransform: "uppercase" },
   h1: { color: C.ink, fontSize: 26, fontFamily: F.displayBold, marginTop: 8, marginBottom: 24 },
+  h1Multi: { marginBottom: 6 },
+  hint: { color: C.mute, fontSize: 14, marginBottom: 18 },
+  badge: { position: "absolute", top: 8, right: 10, color: C.onAccent, backgroundColor: C.rose, fontSize: 11, fontWeight: "700", width: 20, height: 20, lineHeight: 20, textAlign: "center", borderRadius: 10, overflow: "hidden" },
+  next: { marginTop: 18, backgroundColor: C.rose, borderRadius: 16, paddingVertical: 16, alignItems: "center" },
+  nextText: { color: C.onAccent, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -6 },
   cell: { width: "50%", padding: 6 },
   option: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, paddingVertical: 22, alignItems: "center", gap: 8 },
