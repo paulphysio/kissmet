@@ -204,3 +204,23 @@ export function summary(spread: Spread, cards: Drawn[]): { verdict: string; line
     : "A mixed spread. Read it slowly.";
   return { verdict, lines };
 }
+
+// ---- Saving readings -----------------------------------------------------
+
+/** A drawn card as stored: the card number and whether it was reversed. */
+export interface SavedCard { n: string; r: boolean }
+
+export const encodeCards = (cards: Drawn[]): SavedCard[] => cards.map((d) => ({ n: d.card.n, r: d.reversed }));
+
+/** Turns a stored reading back into cards. Null if it doesn't fit the spread (old or damaged data). */
+export function decodeReading(spreadId: unknown, cards: unknown): { spread: Spread; cards: Drawn[] } | null {
+  const spread = SPREADS.find((x) => x.id === spreadId);
+  if (!spread || !Array.isArray(cards) || cards.length !== spread.positions.length) return null;
+  const out: Drawn[] = [];
+  for (const c of cards as Partial<SavedCard>[]) {
+    const card = MAJOR.find((m) => m.n === c?.n);
+    if (!card) return null;
+    out.push({ card, reversed: c.r === true });
+  }
+  return { spread, cards: out };
+}

@@ -1,17 +1,22 @@
 // Tarot spreads: pick a spread, hold a question, shuffle, then turn the cards
 // one by one. Params: ?spread=yesno|ppf|bond|cross  ?them=Name (bond spread).
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+// Finished readings save themselves to "Past readings" on this phone.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Alert, Animated, Easing, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success, thud, useReducedMotion } from "@/components/motion";
 import { Divider, Inlay, Rosette } from "@/components/Ornament";
 import { TarotCard } from "@/components/TarotCard";
 import { sfx } from "@/lib/sound";
-import { cardText, draw, SPREADS, spreadById, summary, type Drawn, type Spread } from "@/lib/tarot";
+import { cardText, decodeReading, draw, SPREADS, spreadById, summary, type Drawn, type Spread } from "@/lib/tarot";
+import { clearTarot, deleteTarot, getTarot, saveTarot, useTarotHistory, type SavedTarot } from "@/lib/tarotHistory";
 import { C, F } from "@/lib/theme";
 
-type Phase = "pick" | "ready" | "shuffling" | "read";
+type Phase = "pick" | "ready" | "shuffling" | "read" | "history" | "past";
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Tarot() {
   const insets = useSafeAreaInsets();
@@ -23,6 +28,13 @@ export default function Tarot() {
   const [cards, setCards] = useState<Drawn[]>([]);
   const [up, setUp] = useState<boolean[]>([]);
   const [round, setRound] = useState(0);
+  // What the cards on the table belong to (a live draw, or a past reading).
+  const [readSpread, setReadSpread] = useState<Spread>(spread);
+  const [readQ, setReadQ] = useState("");
+  const [readThem, setReadThem] = useState<string | undefined>(them);
+  const [pastId, setPastId] = useState<string | null>(null);
+  const [savedRound, setSavedRound] = useState(-1);
+  const { items } = useTarotHistory();
 
   const choose = (sp: Spread) => { setSpread(sp); setPhase("ready"); };
   const shuffle = () => { thud(); setPhase("shuffling"); };
@@ -30,9 +42,13 @@ export default function Tarot() {
     const d = draw(spread.positions.length);
     setCards(d);
     setUp(d.map(() => false));
+    setReadSpread(spread);
+    setReadQ(question.trim());
+    setReadThem(them);
+    setPastId(null);
     setRound((r) => r + 1);
     setPhase("read");
-  }, [spread]);
+  }, [spread, question, them]);
   const turn = (i: number) => setUp((u) => u.map((x, j) => (j === i ? true : x)));
   // Staggered so each card gets its own flip sound; timers die with the screen.
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -40,13 +56,61 @@ export default function Tarot() {
   const turnAll = () => {
     up.forEach((x, i) => { if (!x) timers.current.push(setTimeout(() => turn(i), i * 260)); });
   };
+  const stopTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  const home = () => (params.spread ? "ready" : "pick");
   const back = () => {
+    stopTimers();
     if (phase === "pick" || (params.spread && phase === "ready")) router.back();
     else if (phase === "ready") setPhase("pick");
+    else if (phase === "history") setPhase(home());
+    else if (phase === "past") setPhase("history");
     else setPhase("ready");
   };
 
-  const labelFor = (i: number) => (spread.id === "bond" && i === 1 && them ? them : spread.positions[i].label);
+  const labelFor = (i: number) => (readSpread.id === "bond" && i === 1 && readThem ? readThem : readSpread.positions[i].label);
+
+  const saveRound = () => {
+    saveTarot({ spread: readSpread.id, question: readQ, them: readThem, cards });
+    setSavedRound(round);
+  };
+
+  const openPast = (item: SavedTarot) => {
+    const d = decodeReading(item.spread, item.cards);
+    if (!d) return;
+    stopTimers();
+    setReadSpread(d.spread);
+    setCards(d.cards);
+    setUp(d.cards.map(() => false));
+    setReadQ(item.question);
+    setReadThem(item.them);
+    setPastId(item.id);
+    setRound((r) => r + 1);
+    setPhase("past");
+    // Turn them over one by one, like the first time.
+    d.cards.forEach((_, i) => timers.current.push(setTimeout(() => turn(i), 650 + i * 280)));
+  };
+
+  const removePast = () => {
+    const id = pastId;
+    if (!id) return;
+    Alert.alert("Delete this reading?", "It's removed from this phone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => { thud(); deleteTarot(id); stopTimers(); setPastId(null); setPhase(items.length > 1 ? "history" : home()); } },
+    ]);
+  };
+
+  const clearAll = () =>
+    Alert.alert("Delete all past readings?", "Every saved reading is removed from this phone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete all", style: "destructive", onPress: () => { thud(); clearTarot(); setPhase(home()); } },
+    ]);
+
+  const pastLink = items.length > 0 && (
+    <PressableScale onPress={() => setPhase("history")} style={s.pastLink} accessibilityLabel={`Past readings, ${items.length}`}>
+      <Text style={s.pastLinkText}>☾  Past readings</Text>
+      <Text style={s.rowCount}>{items.length}</Text>
+    </PressableScale>
+  );
 
   return (
     <View style={s.root}>
@@ -62,7 +126,7 @@ export default function Tarot() {
           <SoundToggle style={s.icon} />
         </View>
 
-        {phase === "pick" && <Pick onChoose={choose} />}
+        {phase === "pick" && <Pick onChoose={choose} extra={pastLink} />}
 
         {phase === "ready" && (
           <FadeIn key="ready" style={{ gap: 16 }}>
@@ -90,6 +154,7 @@ export default function Tarot() {
                 <Text style={s.ghostText}>Another spread</Text>
               </PressableScale>
             )}
+            {params.spread ? pastLink : null}
           </FadeIn>
         )}
 
@@ -103,15 +168,37 @@ export default function Tarot() {
         {phase === "read" && (
           <Reading
             key={round}
-            spread={spread}
+            mode="live"
+            spread={readSpread}
             cards={cards}
             up={up}
-            question={question.trim()}
+            question={readQ}
             labelFor={labelFor}
             onTurn={turn}
             onTurnAll={turnAll}
+            onComplete={saveRound}
+            saved={savedRound === round}
             onAgain={() => { setPhase("shuffling"); thud(); }}
-            onOther={() => { setQuestion(""); setPhase(params.spread ? "ready" : "pick"); }}
+            onOther={() => { setQuestion(""); setPhase(home()); }}
+          />
+        )}
+
+        {phase === "history" && <History items={items} onOpen={openPast} onClear={clearAll} />}
+
+        {phase === "past" && pastId && getTarot(pastId) && (
+          <Reading
+            key={round}
+            mode="past"
+            at={getTarot(pastId)!.at}
+            spread={readSpread}
+            cards={cards}
+            up={up}
+            question={readQ}
+            labelFor={labelFor}
+            onTurn={turn}
+            onTurnAll={turnAll}
+            onAgain={() => { stopTimers(); setPhase("history"); }}
+            onOther={removePast}
           />
         )}
       </ScrollView>
@@ -119,7 +206,7 @@ export default function Tarot() {
   );
 }
 
-function Pick({ onChoose }: { onChoose: (sp: Spread) => void }) {
+function Pick({ onChoose, extra }: { onChoose: (sp: Spread) => void; extra?: ReactNode }) {
   return (
     <View style={{ gap: 14 }}>
       <FadeIn>
@@ -129,6 +216,7 @@ function Pick({ onChoose }: { onChoose: (sp: Spread) => void }) {
           <Text style={s.lede}>Hold a question in mind. The deck is the 22 Major Arcana.</Text>
         </View>
       </FadeIn>
+      {extra ? <FadeIn delay={120}>{extra}</FadeIn> : null}
       {SPREADS.map((sp, i) => (
         <FadeIn key={sp.id} delay={200 + i * 110}>
           <PressableScale onPress={() => onChoose(sp)} style={s.spreadRow} accessibilityLabel={`${sp.name}. ${sp.blurb}`}>
@@ -179,28 +267,43 @@ function Deck({ shuffling, onDone }: { shuffling: boolean; onDone: () => void })
   );
 }
 
-function Reading({ spread, cards, up, question, labelFor, onTurn, onTurnAll, onAgain, onOther }: {
+/** A spread on the table. "live": you turn the cards, then it saves itself.
+ *  "past": a saved reading; the cards turn over by themselves. */
+function Reading({ mode, at, spread, cards, up, question, labelFor, onTurn, onTurnAll, onComplete, saved, onAgain, onOther }: {
+  mode: "live" | "past"; at?: string;
   spread: Spread; cards: Drawn[]; up: boolean[]; question: string;
   labelFor: (i: number) => string;
-  onTurn: (i: number) => void; onTurnAll: () => void; onAgain: () => void; onOther: () => void;
+  onTurn: (i: number) => void; onTurnAll: () => void;
+  onComplete?: () => void; saved?: boolean;
+  onAgain: () => void; onOther: () => void;
 }) {
+  const live = mode === "live";
+  const completed = useRef(false);
   const { width } = useWindowDimensions();
   const n = cards.length;
   const cardW = n === 1 ? 150 : Math.min(108, Math.floor((width - 32 - 24) / 3));
   const allUp = up.length > 0 && up.every(Boolean);
   const sum = allUp ? summary(spread, cards) : null;
 
+  // Save once per draw. Kept apart from the chime below: saving re-renders the
+  // parent, which must not cancel the chime.
   useEffect(() => {
-    if (!allUp) return;
+    if (!allUp || !live || completed.current) return;
+    completed.current = true;
+    onComplete?.();
+  }, [allUp, live, onComplete]);
+  useEffect(() => {
+    if (!allUp || !live) return;
     const t = setTimeout(success, 700);
     return () => clearTimeout(t);
-  }, [allUp]);
+  }, [allUp, live]);
 
   return (
     <View style={{ gap: 16 }}>
       <FadeIn>
         <View style={s.center}>
           <Text style={s.kicker}>{spread.name}</Text>
+          {at ? <Text style={s.small}>{when(at)}</Text> : null}
           {question ? <Text style={s.incant}>“{question}”</Text> : null}
         </View>
       </FadeIn>
@@ -209,13 +312,13 @@ function Reading({ spread, cards, up, question, labelFor, onTurn, onTurnAll, onA
         {cards.map((d, i) => (
           <FadeIn key={d.card.n} delay={150 + i * 200} from={40} style={{ alignItems: "center", gap: 6, width: cardW }}>
             <Text style={s.pos} numberOfLines={1}>{labelFor(i)}</Text>
-            <TarotCard card={d.card} reversed={d.reversed} up={up[i]} width={cardW} onPress={() => onTurn(i)}
+            <TarotCard card={d.card} reversed={d.reversed} up={up[i]} width={cardW} onPress={live ? () => onTurn(i) : undefined}
               label={`${labelFor(i)}: face-down card. Tap to turn it.`} />
           </FadeIn>
         ))}
       </View>
 
-      {!allUp && (
+      {!allUp && live && (
         <FadeIn delay={150 + n * 200} style={{ alignItems: "center", gap: 8 }}>
           <Text style={s.small}>Tap each card to turn it.</Text>
           {n > 1 && (
@@ -247,15 +350,56 @@ function Reading({ spread, cards, up, question, labelFor, onTurn, onTurnAll, onA
             <Divider />
             {sum.lines.map((l) => <Text key={l} style={s.body}>✦ {l}</Text>)}
           </View>
-          <PressableScale onPress={onAgain} style={s.cta} accessibilityLabel="Shuffle and draw again">
-            <Shine /><Text style={s.ctaText}>Draw again</Text>
+          {live && saved && <Text style={s.savedNote}>☾ Saved to your past readings</Text>}
+          <PressableScale onPress={onAgain} style={s.cta} accessibilityLabel={live ? "Shuffle and draw again" : "Back to past readings"}>
+            <Shine /><Text style={s.ctaText}>{live ? "Draw again" : "Back to past readings"}</Text>
           </PressableScale>
-          <PressableScale onPress={onOther} style={s.ghost} accessibilityLabel="New question">
-            <Text style={s.ghostText}>New question</Text>
+          <PressableScale onPress={onOther} style={s.ghost} accessibilityLabel={live ? "New question" : "Delete this reading"}>
+            <Text style={live ? s.ghostText : s.deleteText}>{live ? "New question" : "Delete this reading"}</Text>
           </PressableScale>
           <Text style={s.caveat}>Tarot is for reflection, not prediction.</Text>
         </FadeIn>
       )}
+    </View>
+  );
+}
+
+function History({ items, onOpen, onClear }: { items: SavedTarot[]; onOpen: (t: SavedTarot) => void; onClear: () => void }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <FadeIn>
+        <View style={s.center}>
+          <Text style={s.h1}>Past readings</Text>
+          <Text style={s.lede}>Kept on this phone only. Tap one to read it again.</Text>
+        </View>
+      </FadeIn>
+      {items.map((t, i) => {
+        const d = decodeReading(t.spread, t.cards);
+        if (!d) return null;
+        const verdict = summary(d.spread, d.cards).verdict;
+        return (
+          <FadeIn key={t.id} delay={Math.min(i, 8) * 60}>
+            <PressableScale onPress={() => onOpen(t)} style={s.pastRow} accessibilityLabel={`${d.spread.name}, ${when(t.at)}. ${t.question || "No question"}. ${verdict}`}>
+              <View style={s.line}>
+                <Text style={s.rowName} numberOfLines={1}>{d.spread.name}</Text>
+                <Text style={s.small}>{when(t.at)}</Text>
+              </View>
+              {t.question ? <Text style={s.pastQ} numberOfLines={2}>“{t.question}”</Text> : null}
+              <View style={s.mini}>
+                {d.cards.map((c, j) => (
+                  <View key={j} style={s.miniCard}>
+                    <Text style={[s.miniGlyph, c.reversed && { transform: [{ rotate: "180deg" }] }]}>{c.card.glyph}</Text>
+                  </View>
+                ))}
+                <Text style={s.miniVerdict} numberOfLines={1}>{verdict}</Text>
+              </View>
+            </PressableScale>
+          </FadeIn>
+        );
+      })}
+      <PressableScale onPress={onClear} style={s.link} accessibilityLabel="Delete all past readings">
+        <Text style={s.deleteText}>Delete all</Text>
+      </PressableScale>
     </View>
   );
 }
@@ -297,5 +441,15 @@ const s = StyleSheet.create({
   ctaText: { color: C.onAccent, fontSize: 15, fontFamily: F.displayBold, letterSpacing: 1, textAlign: "center" },
   ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 15, alignItems: "center" },
   ghostText: { color: C.ink, fontSize: 15, fontFamily: F.display },
+  pastLink: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderColor: C.violet, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: "rgba(27,42,85,0.45)" },
+  pastLinkText: { color: C.gold, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
+  pastRow: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
+  pastQ: { color: C.ink, fontSize: 16, fontFamily: F.serif },
+  mini: { flexDirection: "row", alignItems: "center", gap: 6 },
+  miniCard: { width: 24, height: 36, borderRadius: 4, borderWidth: 1, borderColor: C.rose, backgroundColor: "#100e15", alignItems: "center", justifyContent: "center" },
+  miniGlyph: { color: C.gold, fontSize: 13 },
+  miniVerdict: { color: C.mute, fontSize: 13, flex: 1, marginLeft: 6 },
+  savedNote: { color: C.mute, fontSize: 13, textAlign: "center" },
+  deleteText: { color: C.warn, fontSize: 15, fontFamily: F.display, textAlign: "center" },
   caveat: { color: C.mute, fontSize: 12, textAlign: "center", marginTop: 4 },
 });
