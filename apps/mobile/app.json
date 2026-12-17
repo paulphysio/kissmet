@@ -45,6 +45,18 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "df4d36c9-2f97-4c19-a1ef-f131c103cf2c"
+      }
+    },
+    "owner": "physionerdy",
+    "updates": {
+      "url": "https://u.expo.dev/df4d36c9-2f97-4c19-a1ef-f131c103cf2c"
     }
   }
 }
