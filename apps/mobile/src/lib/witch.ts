@@ -30,23 +30,23 @@ export const QUESTIONS: Question<string>[] = [
   {
     key: "hour",
     ask: (t) => (t ? `Is ${t} a night owl or an early riser?` : "Night owl or early riser?"),
-    options: [{ value: "night", label: "Night owl", glyph: "☾" }, { value: "morning", label: "Early riser", glyph: "☀" }],
+    options: [{ value: "night", label: "Night owl", glyph: "☾" }, { value: "morning", label: "Early riser", glyph: "☀︎" }],
   },
   {
     key: "craft",
     ask: (t) => (t ? `Which of these would pull ${t} most?` : "Which of these pulls you most?"),
     options: [
       { value: "herbs", label: "Herbs", glyph: "❦" }, { value: "crystals", label: "Crystals", glyph: "◆" },
-      { value: "tarot", label: "Tarot", glyph: "▯" }, { value: "dreams", label: "Dreams", glyph: "☁" },
-      { value: "candles", label: "Candles", glyph: "🕯" }, { value: "astrology", label: "Astrology", glyph: "✶" },
+      { value: "tarot", label: "Tarot", glyph: "▯" }, { value: "dreams", label: "Dreams", glyph: "☁︎" },
+      { value: "candles", label: "Candles", glyph: "🕯︎" }, { value: "astrology", label: "Astrology", glyph: "✶" },
     ],
   },
   {
     key: "mood",
     ask: (t) => (t ? `How has ${t} seemed lately?` : "Your mood lately?"),
     options: [
-      { value: "calm", label: "Calm", glyph: "〰" }, { value: "chaotic", label: "Chaotic", glyph: "✺" },
-      { value: "tired", label: "Tired", glyph: "☾" }, { value: "angry", label: "Angry", glyph: "⚡" },
+      { value: "calm", label: "Calm", glyph: "〰︎" }, { value: "chaotic", label: "Chaotic", glyph: "✺" },
+      { value: "tired", label: "Tired", glyph: "☾" }, { value: "angry", label: "Angry", glyph: "⚡︎" },
       { value: "romantic", label: "Romantic", glyph: "♡" },
     ],
   },
@@ -63,8 +63,8 @@ export const QUESTIONS: Question<string>[] = [
     ask: (t) => (t ? `What keeps showing up in ${t}'s dreams?` : "What keeps showing up in your dreams lately?"),
     options: [
       { value: "ex", label: "An old love", glyph: "♡" }, { value: "falling", label: "Falling", glyph: "⇣" },
-      { value: "chased", label: "Being chased", glyph: "⟿" }, { value: "water", label: "Water or sea", glyph: "〰" },
-      { value: "flying", label: "Flying", glyph: "⤴" }, { value: "teeth", label: "Teeth falling out", glyph: "⌓" },
+      { value: "chased", label: "Being chased", glyph: "⟿" }, { value: "water", label: "Water or sea", glyph: "〰︎" },
+      { value: "flying", label: "Flying", glyph: "⤴︎" }, { value: "teeth", label: "Teeth falling out", glyph: "⌓" },
       { value: "house", label: "A house or rooms", glyph: "⌂" }, { value: "stranger", label: "A stranger", glyph: "◐" },
       { value: "nothing", label: "Nothing sticks", glyph: "∘" },
     ],

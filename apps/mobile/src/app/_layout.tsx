@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { View } from "react-native";
+import { Grain } from "@/components/Ornament";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -52,6 +53,7 @@ export default function RootLayout() {
           }}
         />
       </Stack>
+      <Grain />
     </>
   );
 }

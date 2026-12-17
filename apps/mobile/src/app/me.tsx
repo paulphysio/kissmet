@@ -15,7 +15,7 @@ import { cardOfTheDay, type Card } from "@/lib/tarot";
 import { HAND } from "@/lib/palm";
 import { FACE } from "@/lib/face";
 import { witchReading } from "@/lib/witch";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 const SIGN: Record<string, string> = {
   Aries: "first in, bold, impatient", Taurus: "steady, sensual, stubborn", Gemini: "curious, quick, restless",
@@ -268,7 +268,7 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
         {ELEMENTS.map((e, j) => (
           <View key={e} style={{ gap: 4 }}>
             <View style={s.line}><Text style={s.body}>{ELEMENT_GLYPH[e]}  {cap(e)}</Text><Text style={s.small}>{Math.round((p.elements[e] / total) * 100)}%</Text></View>
-            <GrowBar pct={(p.elements[e] / total) * 100} delay={1400 + j * 90} color={e === p.dominantElement ? C.rose : C.violet} />
+            <GrowBar pct={(p.elements[e] / total) * 100} delay={1400 + j * 90} color={e === p.dominantElement ? C.rose : C.garnet} />
           </View>
         ))}
         <Text style={s.small}>
@@ -366,9 +366,9 @@ const s = StyleSheet.create({
   kicker: { color: C.mute, fontSize: 12, fontFamily: F.display, letterSpacing: 3, textTransform: "uppercase", textAlign: "center" },
   title: { color: C.gold, fontSize: 28, fontFamily: F.displayBold, textAlign: "center" },
   incant: { color: C.ink, fontSize: 18, fontFamily: F.serif, textAlign: "center" },
-  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
+  card: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
   witchy: { borderColor: C.rose },
-  dreamCard: { borderColor: C.violet, backgroundColor: "rgba(27,42,85,0.55)" },
+  dreamCard: { borderColor: C.garnet, backgroundColor: tint(C.garnet, 0.12) },
   invite: { borderColor: C.rose, borderStyle: "dashed" },
   secTitle: { color: C.rose, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
   label: { color: C.gold, fontSize: 13, fontFamily: F.display, marginTop: 4 },

@@ -12,7 +12,7 @@ import { CHAT_URL, ChatError, FREE_PER_DAY, readFacePhoto, usedToday } from "@/l
 import { ELEMENT_GLYPH, FACE, FACE_QUESTIONS, FEATURES, guidedFaceReading, type FaceAnswers, type FaceReading, type SavedFace } from "@/lib/face";
 import { getPhoto } from "@/lib/photo";
 import { getMeProfile, getProfile, saveFace, useProfiles } from "@/lib/profiles";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 type Phase = "intro" | "guided" | "selfie" | "reading" | "result";
 const today = () => new Intl.DateTimeFormat("en-CA").format(new Date());
@@ -274,13 +274,13 @@ const s = StyleSheet.create({
   glyph: { color: C.gold, fontSize: 40 },
   title: { color: C.gold, fontSize: 28, fontFamily: F.displayBold, textAlign: "center" },
   incant: { color: C.ink, fontSize: 19, fontFamily: F.serif, textAlign: "center" },
-  choice: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 4 },
+  choice: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 4 },
   choiceMain: { borderColor: C.rose },
   choiceTitle: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
-  option: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16 },
-  optionOn: { borderColor: C.rose, backgroundColor: "rgba(212,175,98,0.12)" },
+  option: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16 },
+  optionOn: { borderColor: C.rose, backgroundColor: tint(C.rose, 0.12) },
   optLabel: { color: C.ink, fontSize: 16, fontFamily: F.display, flexShrink: 1 },
-  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
+  card: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
   tipCard: { borderColor: C.rose },
   secTitle: { color: C.rose, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
   body: { color: C.ink, fontSize: 15, lineHeight: 22 },

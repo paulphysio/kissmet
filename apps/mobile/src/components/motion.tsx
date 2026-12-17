@@ -151,7 +151,7 @@ function Star({ x, y, size, delay, period }: { x: number; y: number; size: numbe
     loop.start();
     return () => loop.stop();
   }, [v, delay, period]);
-  return <Animated.View style={{ position: "absolute", left: x, top: y, width: size, height: size, borderRadius: size, backgroundColor: "#fff", opacity: v }} />;
+  return <Animated.View style={{ position: "absolute", left: x, top: y, width: size, height: size, borderRadius: size, backgroundColor: C.ink, opacity: v }} />;
 }
 
 /** Twinkling night sky behind a screen. Static when reduced motion is on. */
@@ -168,7 +168,7 @@ export function Starfield({ count = 46 }: { count?: number }) {
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {stars.map((s, i) =>
         reduced ? (
-          <View key={i} style={{ position: "absolute", left: s.fx * width, top: s.fy * height, width: s.size, height: s.size, borderRadius: s.size, backgroundColor: "#fff", opacity: 0.5 }} />
+          <View key={i} style={{ position: "absolute", left: s.fx * width, top: s.fy * height, width: s.size, height: s.size, borderRadius: s.size, backgroundColor: C.ink, opacity: 0.5 }} />
         ) : (
           <Star key={i} x={s.fx * width} y={s.fy * height} size={s.size} delay={s.delay} period={s.period} />
         ),

@@ -3,7 +3,7 @@
 import Svg, { G, Path } from "react-native-svg";
 import { TracedPath } from "@/components/PalmDiagram";
 import type { FaceFeatureKey } from "@/lib/face";
-import { C } from "@/lib/theme";
+import { C, tint } from "@/lib/theme";
 
 export const OUTLINES: Record<string, string> = {
   oval: "M100 25 C150 25 170 75 170 120 C170 175 140 215 100 215 C60 215 30 175 30 120 C30 75 50 25 100 25 Z",
@@ -28,7 +28,7 @@ export function FaceDiagram({ highlight = "all", shape = "oval", size = 160 }: {
   const all = highlight === "all";
   return (
     <Svg width={size} height={size * 1.2} viewBox="0 0 200 240" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path d={outline} fill="rgba(27,42,85,0.35)" stroke={C.rose} strokeWidth={1.4} />
+      <Path d={outline} fill={tint(C.emerald, 0.5)} stroke={C.rose} strokeWidth={1.4} />
       <G opacity={0.3}>
         {ORDER.flatMap((k) => PARTS[k].map((d) => <Path key={d} d={d} stroke={C.ink} strokeWidth={1.6} strokeLinecap="round" fill="none" />))}
       </G>

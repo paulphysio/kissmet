@@ -5,7 +5,7 @@ import { type City, label } from "@/lib/cities";
 import { prefetchCities } from "@/lib/citiesData";
 import { awaitCity } from "@/lib/cityPick";
 import { PressableScale, tap } from "@/components/motion";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 export type Blood = "A" | "B" | "AB" | "O";
 export interface PersonDraft {
@@ -136,7 +136,7 @@ export function PersonForm({ value, onChange, showErrors, namePlaceholder }: {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
+  card: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
   field: { color: C.mute, fontSize: 13, marginTop: 8 },
   opt: { color: C.mute, fontSize: 12, opacity: 0.8 },
   input: { backgroundColor: C.bg, color: C.ink, borderColor: C.cardEdge, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, minHeight: 48 },

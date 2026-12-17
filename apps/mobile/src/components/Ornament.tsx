@@ -35,8 +35,9 @@ export function Rosette({ size = 320, opacity = 0.16 }: { size?: number; opacity
 
 const FLORAL = require("../../assets/images/inlay-floral.png");
 
-/** Full-screen backdrop: a cosmic-blue haze, a big blurred floral medallion
- *  turning slowly at the top, and a smaller one counter-turning in the corner. */
+/** Full-screen backdrop: an emerald glow at the top and an oxblood one low in
+ *  the corner, a big blurred floral medallion turning slowly at the top, and a
+ *  smaller one counter-turning in the corner. */
 export function Inlay({ top = -70, size = 460 }: { top?: number; size?: number }) {
   const [spin] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
@@ -54,11 +55,16 @@ export function Inlay({ top = -70, size = 460 }: { top?: number; size?: number }
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           <RadialGradient id="haze" cx="50%" cy="18%" rx="75%" ry="45%">
-            <Stop offset="0" stopColor={C.blue} stopOpacity={0.55} />
+            <Stop offset="0" stopColor={C.emerald} stopOpacity={0.75} />
+            <Stop offset="1" stopColor={C.bg} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="ember" cx="100%" cy="100%" rx="85%" ry="50%">
+            <Stop offset="0" stopColor={C.garnet} stopOpacity={0.32} />
             <Stop offset="1" stopColor={C.bg} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Circle cx="50%" cy="18%" r="80%" fill="url(#haze)" />
+        <Circle cx="100%" cy="100%" r="80%" fill="url(#ember)" />
       </Svg>
       <Animated.View style={[s.rosette, { top, transform: [{ rotate }] }]}>
         <Image source={FLORAL} style={{ width: size, height: size, opacity: 0.38 }} fadeDuration={0} />
@@ -66,6 +72,17 @@ export function Inlay({ top = -70, size = 460 }: { top?: number; size?: number }
       <Animated.View style={[s.corner, { right: -small * 0.38, bottom: -small * 0.32, transform: [{ rotate: rotateBack }] }]}>
         <Image source={FLORAL} style={{ width: small, height: small, opacity: 0.17 }} fadeDuration={0} />
       </Animated.View>
+    </View>
+  );
+}
+
+const GRAIN = require("../../assets/images/grain.png");
+
+/** Film grain over the whole app (scripts/make-grain.mjs). Never takes taps. */
+export function Grain({ opacity = 0.8 }: { opacity?: number }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, s.clip]} pointerEvents="none">
+      <Image source={GRAIN} resizeMode="repeat" style={[StyleSheet.absoluteFill, s.fill, { opacity }]} fadeDuration={0} />
     </View>
   );
 }
@@ -83,6 +100,7 @@ export function Divider({ style, glyph = "✦" }: { style?: StyleProp<ViewStyle>
 
 const s = StyleSheet.create({
   clip: { overflow: "hidden" },
+  fill: { width: "100%", height: "100%" },
   rosette: { position: "absolute", alignSelf: "center" },
   corner: { position: "absolute" },
   div: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 6 },

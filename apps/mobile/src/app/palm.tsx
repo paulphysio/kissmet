@@ -13,7 +13,7 @@ import { CHAT_URL, ChatError, FREE_PER_DAY, readPalmPhoto, usedToday } from "@/l
 import { getPhoto } from "@/lib/photo";
 import { guidedReading, HAND, LINES, PALM_QUESTIONS, type PalmAnswers, type PalmReading, type SavedPalm } from "@/lib/palm";
 import { getMeProfile, getProfile, savePalm, useProfiles } from "@/lib/profiles";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 type Phase = "intro" | "guided" | "photo" | "reading" | "result";
 const ELEMENT_GLYPH: Record<Element, string> = { fire: "🜂", water: "🜄", air: "🜁", earth: "🜃" };
@@ -268,13 +268,13 @@ const s = StyleSheet.create({
   glyph: { color: C.gold, fontSize: 44 },
   title: { color: C.gold, fontSize: 28, fontFamily: F.displayBold, textAlign: "center" },
   incant: { color: C.ink, fontSize: 19, fontFamily: F.serif, textAlign: "center" },
-  choice: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 4 },
+  choice: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 4 },
   choiceMain: { borderColor: C.rose },
   choiceTitle: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
-  option: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 16, gap: 4 },
-  optionOn: { borderColor: C.rose, backgroundColor: "rgba(212,175,98,0.12)" },
+  option: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 16, gap: 4 },
+  optionOn: { borderColor: C.rose, backgroundColor: tint(C.rose, 0.12) },
   optLabel: { color: C.ink, fontSize: 16, fontFamily: F.display },
-  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
+  card: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
   tipCard: { borderColor: C.rose },
   secTitle: { color: C.rose, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
   body: { color: C.ink, fontSize: 15, lineHeight: 22 },

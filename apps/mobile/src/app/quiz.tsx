@@ -8,7 +8,7 @@ import { FadeIn, PressableScale, Starfield, success, tap, useReducedMotion, Soun
 import { Inlay, Rosette } from "@/components/Ornament";
 import { getProfile, saveQuiz, useProfiles } from "@/lib/profiles";
 import { DREAM_STEP, QUESTIONS, type QuizAnswers } from "@/lib/witch";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 type Partial4 = Partial<Omit<QuizAnswers, "taken">>;
 const WITCHY = ["element", "hour", "craft", "mood"] as const;
@@ -123,9 +123,9 @@ const s = StyleSheet.create({
   h1: { color: C.ink, fontSize: 26, fontFamily: F.displayBold, marginTop: 8, marginBottom: 24 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -6 },
   cell: { width: "50%", padding: 6 },
-  option: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, paddingVertical: 22, alignItems: "center", gap: 8 },
+  option: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, paddingVertical: 22, alignItems: "center", gap: 8 },
   optionTight: { paddingVertical: 14, gap: 4 },
-  optionOn: { borderColor: C.rose, backgroundColor: "rgba(212,175,98,0.12)" },
+  optionOn: { borderColor: C.rose, backgroundColor: tint(C.rose, 0.12) },
   optGlyph: { color: C.gold, fontSize: 32 },
   optLabel: { color: C.ink, fontSize: 15, fontFamily: F.display },
   casting: { flex: 1, alignItems: "center", justifyContent: "center", gap: 20, paddingBottom: 80 },

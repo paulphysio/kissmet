@@ -10,7 +10,7 @@ import { Orbit } from "@/components/Orbit";
 import { Divider, Inlay } from "@/components/Ornament";
 import { setPair, takeJump, toPerson } from "@/lib/pair";
 import { getMe, saveProfile } from "@/lib/profiles";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 type Step = 0 | 1 | 2;
 
@@ -186,7 +186,7 @@ const s = StyleSheet.create({
   err: { color: C.warn, fontSize: 14, marginTop: 12 },
   cta: { backgroundColor: C.rose, borderRadius: 16, overflow: "hidden", paddingVertical: 17, alignItems: "center" },
   ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },
-  ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 16, alignItems: "center", backgroundColor: "rgba(21,19,27,0.6)" },
+  ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 16, alignItems: "center", backgroundColor: tint(C.card, 0.6) },
   ghostText: { color: C.gold, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
   pairRow: { flexDirection: "row", gap: 10 },
   half: { flex: 1 },

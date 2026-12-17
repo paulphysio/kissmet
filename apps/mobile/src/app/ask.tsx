@@ -11,7 +11,7 @@ import { freeAnswer, QUICK, type Answer, type QuestionId } from "@/lib/answers";
 import { askServer, CHAT_URL, ChatError, FREE_PER_DAY, usedToday } from "@/lib/chat";
 import { getPair } from "@/lib/pair";
 import { sfx } from "@/lib/sound";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 interface Msg { id: number; from: "me" | "reader"; text?: string; answer?: Answer }
 
@@ -196,7 +196,7 @@ const s = StyleSheet.create({
   topTitle: { color: C.mute, fontSize: 14, fontFamily: F.display, letterSpacing: 1, flexShrink: 1 },
   thread: { paddingHorizontal: 16, paddingVertical: 8, gap: 10 },
   bubble: { borderRadius: 18, padding: 14, maxWidth: "88%", gap: 6 },
-  reader: { alignSelf: "flex-start", backgroundColor: "rgba(21,19,27,0.94)", borderColor: C.cardEdge, borderWidth: 1, borderBottomLeftRadius: 6 },
+  reader: { alignSelf: "flex-start", backgroundColor: tint(C.card, 0.94), borderColor: C.cardEdge, borderWidth: 1, borderBottomLeftRadius: 6 },
   me: { alignSelf: "flex-end", backgroundColor: C.rose, borderBottomRightRadius: 6 },
   meText: { color: C.onAccent, fontSize: 15, lineHeight: 21 },
   verdict: { color: C.gold, fontSize: 16, fontFamily: F.display, lineHeight: 22 },
@@ -206,9 +206,9 @@ const s = StyleSheet.create({
   tip: { color: C.ink, fontSize: 17, lineHeight: 22, fontFamily: F.serif, marginTop: 4 },
   typing: { flexDirection: "row", gap: 6, paddingVertical: 16, paddingHorizontal: 18 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.gold },
-  bottom: { borderTopColor: C.cardEdge, borderTopWidth: StyleSheet.hairlineWidth, backgroundColor: "rgba(11,10,15,0.96)", paddingTop: 10, gap: 8 },
+  bottom: { borderTopColor: C.cardEdge, borderTopWidth: StyleSheet.hairlineWidth, backgroundColor: tint(C.bg, 0.96), paddingTop: 10, gap: 8 },
   chips: { paddingHorizontal: 16, gap: 8 },
-  chip: { borderColor: C.rose, borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: "rgba(212,175,98,0.08)" },
+  chip: { borderColor: C.rose, borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: tint(C.rose, 0.08) },
   chipText: { color: C.gold, fontSize: 14 },
   inputRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, alignItems: "center" },
   input: { flex: 1, backgroundColor: C.card, color: C.ink, borderColor: C.cardEdge, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11, fontSize: 16 },

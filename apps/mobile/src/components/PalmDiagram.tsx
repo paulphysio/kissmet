@@ -5,7 +5,7 @@ import { Animated, Easing } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
 import { useReducedMotion } from "@/components/motion";
 import type { PalmLineKey } from "@/lib/palm";
-import { C } from "@/lib/theme";
+import { C, tint } from "@/lib/theme";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -44,7 +44,7 @@ export function PalmDiagram({ highlight = "all", size = 200 }: { highlight?: Pal
   const lit = highlight === "all" ? ORDER : highlight ? [highlight] : [];
   return (
     <Svg width={size} height={size * 1.4} viewBox="0 0 200 280" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path d={HAND} fill="rgba(27,42,85,0.35)" stroke={C.rose} strokeWidth={1.4} strokeLinejoin="round" />
+      <Path d={HAND} fill={tint(C.emerald, 0.5)} stroke={C.rose} strokeWidth={1.4} strokeLinejoin="round" />
       <G opacity={0.28}>
         {ORDER.map((k) => <Path key={k} d={LINE_PATHS[k]} stroke={C.ink} strokeWidth={1.6} strokeLinecap="round" fill="none" />)}
       </G>

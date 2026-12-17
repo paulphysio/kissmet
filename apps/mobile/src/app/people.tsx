@@ -10,11 +10,11 @@ import { goToThem } from "@/lib/pair";
 import { clearProfiles, deleteProfile, getMe, useProfiles, type SavedProfile } from "@/lib/profiles";
 import { clearTarot } from "@/lib/tarotHistory";
 import { confirmDelete } from "@/lib/confirm";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 const SIGN_GLYPH: Record<string, string> = {
-  Aries: "♈", Taurus: "♉", Gemini: "♊", Cancer: "♋", Leo: "♌", Virgo: "♍",
-  Libra: "♎", Scorpio: "♏", Sagittarius: "♐", Capricorn: "♑", Aquarius: "♒", Pisces: "♓",
+  Aries: "♈︎", Taurus: "♉︎", Gemini: "♊︎", Cancer: "♋︎", Leo: "♌︎", Virgo: "♍︎",
+  Libra: "♎︎", Scorpio: "♏︎", Sagittarius: "♐︎", Capricorn: "♑︎", Aquarius: "♒︎", Pisces: "♓︎",
 };
 
 function sunSign(p: SavedProfile) {
@@ -118,7 +118,7 @@ export default function People() {
             {canCompare && (
               <FadeIn delay={profiles.length * 50 + 40}>
                 <PressableScale onPress={() => router.push("/compare")} style={s.compare} accessibilityLabel="Compare people side by side">
-                  <Text style={s.compareText}>⚖  Compare side by side</Text>
+                  <Text style={s.compareText}>⚖︎  Compare side by side</Text>
                   <Text style={s.sub}>Two or three people against you</Text>
                 </PressableScale>
               </FadeIn>
@@ -147,7 +147,7 @@ const s = StyleSheet.create({
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   backText: { color: C.ink, fontSize: 34, lineHeight: 36 },
   topTitle: { color: C.mute, fontSize: 14, fontFamily: F.display, letterSpacing: 2 },
-  row: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingLeft: 14, minHeight: 68 },
+  row: { flexDirection: "row", alignItems: "center", backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingLeft: 14, minHeight: 68 },
   invite: { borderColor: C.rose, borderStyle: "dashed", paddingVertical: 12 },
   rowMain: { flexDirection: "row", alignItems: "center", flex: 1, paddingVertical: 12 },
   glyph: { color: C.gold, fontSize: 26, width: 36, textAlign: "center" },
@@ -159,7 +159,7 @@ const s = StyleSheet.create({
   del: { width: 44, height: 56, alignItems: "center", justifyContent: "center" },
   delText: { color: C.mute, fontSize: 22 },
   empty: { color: C.mute, fontSize: 14, textAlign: "center", padding: 16 },
-  compare: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center", backgroundColor: "rgba(212,175,98,0.08)", marginTop: 8 },
+  compare: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center", backgroundColor: tint(C.rose, 0.08), marginTop: 8 },
   compareText: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
   cta: { backgroundColor: C.rose, borderRadius: 16, overflow: "hidden", paddingVertical: 17, alignItems: "center", marginTop: 8 },
   ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },

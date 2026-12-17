@@ -4,7 +4,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-nativ
 import { useReducedMotion } from "@/components/motion";
 import { Rosette } from "@/components/Ornament";
 import { sfx } from "@/lib/sound";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 import type { Card } from "@/lib/tarot";
 
 export function TarotCard({ card, up, reversed = false, width = 120, onPress, label }: {
@@ -61,9 +61,9 @@ export function TarotCard({ card, up, reversed = false, width = 120, onPress, la
 }
 
 const s = StyleSheet.create({
-  card: { position: "absolute", top: 0, left: 0, borderWidth: 1.5, borderColor: C.rose, backgroundColor: "#100e15", backfaceVisibility: "hidden", overflow: "hidden" },
-  back: { backgroundColor: C.blue, padding: 5 },
-  backInner: { flex: 1, borderWidth: 1, borderColor: "rgba(240,213,149,0.35)", alignItems: "center", justifyContent: "center" },
+  card: { position: "absolute", top: 0, left: 0, borderWidth: 1.5, borderColor: C.rose, backgroundColor: C.bg, backfaceVisibility: "hidden", overflow: "hidden" },
+  back: { backgroundColor: C.oxblood, padding: 5 },
+  backInner: { flex: 1, borderWidth: 1, borderColor: tint(C.gold, 0.35), alignItems: "center", justifyContent: "center" },
   face: { flex: 1, alignItems: "center", justifyContent: "space-between" },
   n: { color: C.rose, fontFamily: F.display },
   glyph: { color: C.gold },

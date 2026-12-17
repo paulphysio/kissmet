@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "@/components/motion";
-import { C } from "@/lib/theme";
+import { C, tint } from "@/lib/theme";
 
 export function Orbit({ size = 180, speed = 6000 }: { size?: number; speed?: number }) {
   const [spin] = useState(() => new Animated.Value(0));
@@ -31,14 +31,14 @@ export function Orbit({ size = 180, speed = 6000 }: { size?: number; speed?: num
       <Animated.View style={[s.core, { transform: [{ scale: glow }] }]} />
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
         <View style={[s.body, { width: body, height: body, borderRadius: body, left: r - body / 2 - size * 0.39, top: r - body / 2, backgroundColor: C.rose, shadowColor: C.rose }]} />
-        <View style={[s.body, { width: body * 0.8, height: body * 0.8, borderRadius: body, left: r - body * 0.4 + size * 0.39, top: r - body * 0.4, backgroundColor: C.violet, shadowColor: C.violet }]} />
+        <View style={[s.body, { width: body * 0.8, height: body * 0.8, borderRadius: body, left: r - body * 0.4 + size * 0.39, top: r - body * 0.4, backgroundColor: C.garnet, shadowColor: C.garnet }]} />
       </Animated.View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  ring: { position: "absolute", borderWidth: 1, borderColor: "rgba(212,175,98,0.4)", borderStyle: "dashed" },
+  ring: { position: "absolute", borderWidth: 1, borderColor: tint(C.rose, 0.4), borderStyle: "dashed" },
   core: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.gold },
   body: { position: "absolute", shadowOpacity: 0.9, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
 });

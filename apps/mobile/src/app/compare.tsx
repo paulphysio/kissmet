@@ -8,7 +8,7 @@ import { Divider, Inlay } from "@/components/Ornament";
 import { comparePeople, type Comparison } from "@/lib/compare";
 import { setPair, toPerson } from "@/lib/pair";
 import { getMeProfile, getProfile, useProfiles, type SavedProfile } from "@/lib/profiles";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 
 const MAX = 3;
 
@@ -168,7 +168,7 @@ function Results({ me, ids, onChange }: { me: SavedProfile; ids: string[]; onCha
                       <Text style={[s.cellNum, win && s.cellNumWin]}>{v}{r.max !== 100 ? `/${r.max}` : ""}</Text>
                       {win && <Text style={s.star}>✦</Text>}
                     </View>
-                    <GrowBar pct={(v / r.max) * 100} delay={800 + j * 90 + i * 60} color={win ? C.gold : C.violet} />
+                    <GrowBar pct={(v / r.max) * 100} delay={800 + j * 90 + i * 60} color={win ? C.gold : C.garnet} />
                     <Text style={s.tiny} numberOfLines={1}>{cmp.people[i].name}</Text>
                   </View>
                 );
@@ -205,8 +205,8 @@ const s = StyleSheet.create({
   lede: { color: C.mute, fontSize: 18, lineHeight: 24, fontFamily: F.serif },
   kicker: { color: C.mute, fontSize: 12, fontFamily: F.display, letterSpacing: 2, textTransform: "uppercase", textAlign: "center" },
   incant: { color: C.ink, fontSize: 19, fontFamily: F.serif, textAlign: "center", paddingVertical: 10 },
-  pick: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 14 },
-  pickOn: { borderColor: C.rose, backgroundColor: "rgba(212,175,98,0.10)" },
+  pick: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 14 },
+  pickOn: { borderColor: C.rose, backgroundColor: tint(C.rose, 0.10) },
   pickName: { color: C.ink, fontSize: 16, fontFamily: F.display },
   badge: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.cardEdge, alignItems: "center", justifyContent: "center" },
   badgeOn: { backgroundColor: C.rose, borderColor: C.rose },
@@ -214,13 +214,13 @@ const s = StyleSheet.create({
   badgeTextOn: { color: C.onAccent },
   cols: { flexDirection: "row", gap: 8 },
   colWrap: { flex: 1 },
-  col: { alignItems: "center", backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 6, gap: 2 },
-  colWin: { borderColor: C.gold, backgroundColor: "rgba(212,175,98,0.10)" },
+  col: { alignItems: "center", backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 6, gap: 2 },
+  colWin: { borderColor: C.gold, backgroundColor: tint(C.rose, 0.10) },
   crown: { color: C.gold, fontSize: 18 },
   colName: { color: C.ink, fontSize: 15, fontFamily: F.display, maxWidth: "100%" },
   colScore: { color: C.ink, fontSize: 32, fontFamily: F.displayBold },
   colLink: { color: C.gold, fontSize: 11, fontFamily: F.display, marginTop: 6 },
-  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 14, gap: 10 },
   rowHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 },
   secTitle: { color: C.rose, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
   cells: { flexDirection: "row", gap: 10 },

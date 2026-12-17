@@ -11,7 +11,7 @@ import { TarotCard } from "@/components/TarotCard";
 import { sfx } from "@/lib/sound";
 import { cardText, decodeReading, draw, SPREADS, spreadById, summary, type Drawn, type Spread } from "@/lib/tarot";
 import { clearTarot, deleteTarot, getTarot, saveTarot, useTarotHistory, type SavedTarot } from "@/lib/tarotHistory";
-import { C, F } from "@/lib/theme";
+import { C, F, tint } from "@/lib/theme";
 import { confirmDelete } from "@/lib/confirm";
 
 type Phase = "pick" | "ready" | "shuffling" | "read" | "history" | "past";
@@ -414,17 +414,17 @@ const s = StyleSheet.create({
   kicker: { color: C.mute, fontSize: 12, fontFamily: F.display, letterSpacing: 3, textTransform: "uppercase", textAlign: "center" },
   incant: { color: C.ink, fontSize: 19, fontFamily: F.serif, textAlign: "center" },
   spreadGlyph: { color: C.gold, fontSize: 30 },
-  spreadRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16 },
+  spreadRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16 },
   rowGlyph: { color: C.gold, fontSize: 22, width: 52, textAlign: "center" },
   rowName: { color: C.ink, fontSize: 16, fontFamily: F.display },
   rowCount: { color: C.rose, fontSize: 13, fontFamily: F.display, borderColor: C.cardEdge, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
   input: { color: C.ink, fontSize: 16, backgroundColor: C.card, borderColor: C.cardEdge, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13 },
   deck: { alignSelf: "center", width: 100, height: 158, marginVertical: 8 },
-  deckCard: { position: "absolute", width: 100, height: 158, borderRadius: 9, borderWidth: 1.5, borderColor: C.rose, backgroundColor: C.blue, padding: 5 },
-  deckInner: { flex: 1, borderRadius: 6, borderWidth: 1, borderColor: "rgba(240,213,149,0.35)", alignItems: "center", justifyContent: "center" },
+  deckCard: { position: "absolute", width: 100, height: 158, borderRadius: 9, borderWidth: 1.5, borderColor: C.rose, backgroundColor: C.oxblood, padding: 5 },
+  deckInner: { flex: 1, borderRadius: 6, borderWidth: 1, borderColor: tint(C.gold, 0.35), alignItems: "center", justifyContent: "center" },
   table: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 12, rowGap: 18 },
   pos: { color: C.gold, fontSize: 12, fontFamily: F.display, letterSpacing: 1 },
-  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
+  card: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
   summary: { borderColor: C.rose, alignItems: "stretch" },
   secTitle: { color: C.rose, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
   cardName: { color: C.gold, fontSize: 17, fontFamily: F.display },
@@ -438,12 +438,12 @@ const s = StyleSheet.create({
   ctaText: { color: C.onAccent, fontSize: 15, fontFamily: F.displayBold, letterSpacing: 1, textAlign: "center" },
   ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 15, alignItems: "center" },
   ghostText: { color: C.ink, fontSize: 15, fontFamily: F.display },
-  pastLink: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderColor: C.violet, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: "rgba(27,42,85,0.45)" },
+  pastLink: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderColor: C.garnet, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: tint(C.garnet, 0.12) },
   pastLinkText: { color: C.gold, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
-  pastRow: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
+  pastRow: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
   pastQ: { color: C.ink, fontSize: 16, fontFamily: F.serif },
   mini: { flexDirection: "row", alignItems: "center", gap: 6 },
-  miniCard: { width: 24, height: 36, borderRadius: 4, borderWidth: 1, borderColor: C.rose, backgroundColor: "#100e15", alignItems: "center", justifyContent: "center" },
+  miniCard: { width: 24, height: 36, borderRadius: 4, borderWidth: 1, borderColor: C.rose, backgroundColor: C.bg, alignItems: "center", justifyContent: "center" },
   miniGlyph: { color: C.gold, fontSize: 13 },
   miniVerdict: { color: C.mute, fontSize: 13, flex: 1, marginLeft: 6 },
   savedNote: { color: C.mute, fontSize: 13, textAlign: "center" },

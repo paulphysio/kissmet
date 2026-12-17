@@ -11,7 +11,7 @@ import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, Starfield, s
 import { Orbit } from "@/components/Orbit";
 import { Inlay } from "@/components/Ornament";
 import { getPair } from "@/lib/pair";
-import { C, verdict, F } from "@/lib/theme";
+import { C, verdict, F, tint } from "@/lib/theme";
 
 const READINGS: [ReadingName, string][] = [
   ["chemistry", "Chemistry"],
@@ -252,7 +252,7 @@ const s = StyleSheet.create({
   reading: { alignItems: "center", gap: 12, paddingVertical: 12 },
   status: { color: C.ink, fontSize: 19, fontFamily: F.serif, textAlign: "center" },
   verdict: { color: C.gold, fontSize: 26, fontFamily: F.displayBold, textAlign: "center", marginBottom: 4 },
-  card: { backgroundColor: "rgba(21,19,27,0.92)", borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
+  card: { backgroundColor: tint(C.card, 0.92), borderColor: C.cardEdge, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 },
   secHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   secTitle: { color: C.rose, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
   secScore: { color: C.gold, fontSize: 18, fontFamily: F.displayBold },
@@ -270,7 +270,7 @@ const s = StyleSheet.create({
   kootaName: { color: C.mute, fontSize: 11, textAlign: "center" },
   locked: { borderStyle: "dashed", borderColor: C.gold },
   lockTitle: { color: C.gold, fontSize: 16, fontFamily: F.display },
-  ask: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: "center", backgroundColor: "rgba(212,175,98,0.08)", gap: 4 },
+  ask: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: "center", backgroundColor: tint(C.rose, 0.08), gap: 4 },
   tarotLink: { alignSelf: "center", paddingVertical: 10, paddingHorizontal: 12, marginTop: 4 },
   tarotLinkText: { color: C.gold, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
   askText: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
