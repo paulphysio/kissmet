@@ -211,11 +211,11 @@ function Revealed({ r }: { r: Reading }) {
       </Section>
 
       <FadeIn delay={next()}>
-        <View style={[s.card, s.locked]}>
+        <PressableScale onPress={() => router.push("/report")} style={[s.card, s.reportCard]} accessibilityLabel="Open the full report: how you two show up">
           <Text style={s.lockTitle}>Full report: how you two show up</Text>
-          <Text style={s.body}>Communication, conflict, dates, stress and long-term living, each with what to do. Coming soon.</Text>
-          <Text style={s.small}>The intimacy section unlocks only when you both join Kissmet and opt in.</Text>
-        </View>
+          <Text style={s.body}>Communication, conflict, dates, stress, long-term living and romance, each with what to do.</Text>
+          <Text style={s.reportGo}>Read the full report ›</Text>
+        </PressableScale>
       </FadeIn>
 
       <FadeIn delay={next()}>
@@ -274,7 +274,8 @@ const s = StyleSheet.create({
   kootaNum: { color: C.ink, fontSize: 16, fontFamily: F.display },
   kootaMax: { color: C.mute, fontSize: 12, fontWeight: "400" },
   kootaName: { color: C.mute, fontSize: 11, textAlign: "center" },
-  locked: { borderStyle: "dashed", borderColor: C.gold },
+  reportCard: { borderColor: C.gold },
+  reportGo: { color: C.gold, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
   lockTitle: { color: C.gold, fontSize: 16, fontFamily: F.display },
   ask: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: "center", backgroundColor: tint(C.rose, 0.08), gap: 4 },
   tarotLink: { alignSelf: "center", paddingVertical: 10, paddingHorizontal: 12, marginTop: 4 },
