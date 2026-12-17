@@ -50,7 +50,7 @@ export function Inlay({ top = -70, size = 460 }: { top?: number; size?: number }
   const rotateBack = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-360deg"] });
   const small = Math.round(size * 0.72);
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, s.clip]} pointerEvents="none">
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           <RadialGradient id="haze" cx="50%" cy="18%" rx="75%" ry="45%">
@@ -82,6 +82,7 @@ export function Divider({ style, glyph = "✦" }: { style?: StyleProp<ViewStyle>
 }
 
 const s = StyleSheet.create({
+  clip: { overflow: "hidden" },
   rosette: { position: "absolute", alignSelf: "center" },
   corner: { position: "absolute" },
   div: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 6 },

@@ -115,6 +115,18 @@ export default function Home() {
                 <PressableScale onPress={() => router.push("/tarot")} style={s.ghost} accessibilityLabel="Tarot spreads">
                   <Text style={s.ghostText}>Tarot spreads</Text>
                 </PressableScale>
+                <View style={s.pairRow}>
+                  <View style={s.half}>
+                    <PressableScale onPress={() => router.push("/palm")} style={s.ghost} accessibilityLabel="Palm reading">
+                      <Text style={s.ghostText}>Palm reading</Text>
+                    </PressableScale>
+                  </View>
+                  <View style={s.half}>
+                    <PressableScale onPress={() => router.push("/face")} style={s.ghost} accessibilityLabel="Face reading">
+                      <Text style={s.ghostText}>Face reading</Text>
+                    </PressableScale>
+                  </View>
+                </View>
               </FadeIn>
               <FadeIn delay={800}>
                 <Text style={s.fine}>Works for anyone whose birthday you know. Birth data stays on this phone.</Text>
@@ -176,4 +188,6 @@ const s = StyleSheet.create({
   ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },
   ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 16, alignItems: "center", backgroundColor: "rgba(21,19,27,0.6)" },
   ghostText: { color: C.gold, fontSize: 15, fontFamily: F.display, letterSpacing: 1 },
+  pairRow: { flexDirection: "row", gap: 10 },
+  half: { flex: 1 },
 });
