@@ -144,6 +144,9 @@ function Revealed({ r }: { r: Reading }) {
         >
           <Text style={s.tarotLinkText}>✦ Pull three cards for you two</Text>
         </PressableScale>
+        <PressableScale onPress={() => router.push("/synastry")} style={s.synLink} accessibilityLabel="Read your full synastry">
+          <Text style={s.tarotLinkText}>☊ Read your full synastry</Text>
+        </PressableScale>
       </FadeIn>
 
       <Section title="Five readings" delay={next()}>
@@ -177,6 +180,9 @@ function Revealed({ r }: { r: Reading }) {
         <BigThree name={c.A.name} b={d.bigThree.A} />
         <BigThree name={c.B.name} b={d.bigThree.B} />
         {d.topAspects.slice(0, 5).map((t) => <Text key={t} style={s.small}>· {t}</Text>)}
+        <PressableScale onPress={() => router.push("/synastry")} style={s.inlineLink} accessibilityLabel="Full synastry">
+          <Text style={s.inlineLinkText}>Every link, in plain words ›</Text>
+        </PressableScale>
       </Section>
 
       <Section title="Vedic matching" score={`${v.total}/36`} delay={next()}>
@@ -272,6 +278,9 @@ const s = StyleSheet.create({
   lockTitle: { color: C.gold, fontSize: 16, fontFamily: F.display },
   ask: { borderColor: C.rose, borderWidth: 1, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: "center", backgroundColor: tint(C.rose, 0.08), gap: 4 },
   tarotLink: { alignSelf: "center", paddingVertical: 10, paddingHorizontal: 12, marginTop: 4 },
+  synLink: { alignSelf: "center", paddingVertical: 6, paddingHorizontal: 12 },
+  inlineLink: { alignSelf: "flex-start", paddingTop: 6 },
+  inlineLinkText: { color: C.gold, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
   tarotLinkText: { color: C.gold, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
   askText: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
   askSub: { color: C.mute, fontSize: 12, textAlign: "center" },

@@ -35,6 +35,7 @@ export default function RootLayout() {
         <Stack.Screen name="quiz" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="result" options={{ animation: "fade" }} />
         <Stack.Screen name="compare" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="synastry" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="face" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="palm" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="tarot" options={{ animation: "slide_from_right" }} />
