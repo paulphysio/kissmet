@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import { useEffect } from "react";
 import { type City, label } from "@/lib/cities";
+import { prefetchCities } from "@/lib/citiesData";
 import { awaitCity } from "@/lib/cityPick";
 import { PressableScale, tap } from "@/components/motion";
 import { C, F } from "@/lib/theme";
@@ -49,6 +51,8 @@ export function PersonForm({ value, onChange, showErrors, namePlaceholder }: {
   namePlaceholder: string;
 }) {
   const set = (patch: Partial<PersonDraft>) => onChange({ ...value, ...patch });
+  // On the web, start downloading the city list while they type their name.
+  useEffect(() => { prefetchCities(); }, []);
   const dErr = showErrors ? dateError(value.date) : null;
   const tErr = showErrors ? timeError(value.time) : null;
 

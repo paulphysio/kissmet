@@ -11,15 +11,22 @@ export default function CityPicker() {
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState("");
   const [ready, setReady] = useState(citiesLoaded);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  // Parse the world list after the sheet has finished sliding in.
+  // Load the world list after the sheet has finished sliding in.
   useEffect(() => {
     if (ready) return;
-    return afterPaint(() => {
-      loadCities();
-      setReady(true);
+    let alive = true;
+    const cancel = afterPaint(() => {
+      loadCities()
+        .then(() => { if (alive) setReady(true); })
+        .catch(() => { if (alive) setFailed(true); });
     }, 320);
-  }, [ready]);
+    return () => { alive = false; cancel(); };
+  }, [ready, attempt]);
+
+  const retry = () => { setFailed(false); setAttempt((n) => n + 1); };
 
   const results = useMemo(() => (ready && q.trim() ? searchCities(q) : []), [q, ready]);
   const showPopular = !q.trim();
@@ -52,7 +59,11 @@ export default function CityPicker() {
         )}
       </View>
 
-      {!ready && !showPopular ? (
+      {failed && !showPopular ? (
+        <Pressable onPress={retry} style={s.row} accessibilityRole="button" accessibilityLabel="Try loading cities again">
+          <Text style={s.empty}>Couldn’t load the city list. Check your connection and tap to try again.</Text>
+        </Pressable>
+      ) : !ready && !showPopular ? (
         <View style={s.skeleton}>
           {Array.from({ length: 7 }, (_, i) => (
             <View key={i} style={s.skelRow}>

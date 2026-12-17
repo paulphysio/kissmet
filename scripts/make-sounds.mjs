@@ -1,5 +1,6 @@
-// Synthesises Kissmet's sounds as WAV files: soft bells, a card swish and an
-// ambient drone. Original audio, no samples, so no licensing questions.
+// Synthesises Kissmet's sounds as WAV files: soft bells and a card swish.
+// Original audio, no samples, so no licensing questions. (The background
+// drone was removed: testers found it gave them a headache.)
 //   node scripts/make-sounds.mjs   →   apps/mobile/assets/sounds/*.wav
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -87,23 +88,4 @@ const fadeOut = (x, sec) => { const n = Math.round(sec * SR); for (let i = 0; i 
     x[i] = lp * env;
   }
   wav("flip", fadeOut(x, 0.05));
-}
-
-// ambient: a 16 s drone that loops seamlessly. Every frequency and LFO makes a
-// whole number of cycles in the loop, so the end meets the start exactly.
-{
-  const T = 16, x = len(T);
-  const q = (f) => Math.round(f * T) / T; // snap to whole cycles
-  const voices = [[110, 0.5], [164.81, 0.32], [220, 0.28], [277.18, 0.12], [329.63, 0.1], [440, 0.05]];
-  for (let i = 0; i < x.length; i++) {
-    const t = i / SR;
-    let v = 0;
-    voices.forEach(([f, a], k) => {
-      const lfo = 0.6 + 0.4 * Math.sin(TAU * q(1 / (4 + k * 2)) * t + k);
-      v += a * lfo * (Math.sin(TAU * q(f) * t) + 0.3 * Math.sin(TAU * q(f * 1.003) * t));
-    });
-    const shimmer = 0.03 * (0.5 + 0.5 * Math.sin(TAU * q(1 / 8) * t)) * Math.sin(TAU * q(1760) * t);
-    x[i] = v + shimmer;
-  }
-  wav("ambient", x);
 }

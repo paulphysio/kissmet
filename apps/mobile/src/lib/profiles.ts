@@ -83,6 +83,13 @@ export function deleteProfile(id: string) {
   persist();
 }
 
+/** Removes every saved person, you included, with their quiz, palm and face readings. */
+export function clearProfiles() {
+  list = [];
+  emit();
+  AsyncStorage.removeItem(KEY).catch(() => {});
+}
+
 /** Re-renders when the saved list changes. */
 export function useProfiles() {
   const [, bump] = useState(0);

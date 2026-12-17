@@ -1,5 +1,7 @@
 // Offline world-city search over GeoNames (every place with 5,000+ people,
 // ~70k entries, CC BY 4.0). The 3 MB dataset is parsed on first use only.
+import { loadPacked } from "./citiesData";
+
 export interface City {
   name: string;
   region: string; // state / province, may be empty
@@ -9,7 +11,7 @@ export interface City {
   tz: string;
 }
 
-interface Packed {
+export interface Packed {
   tz: string[];
   countries: string[];
   admin: string[];
@@ -40,10 +42,12 @@ export function fold(s: string): string {
   return out;
 }
 
-export function loadCities(): Index {
+/** Loads and indexes the city list once; later calls reuse it. */
+export async function loadCities(): Promise<Index> {
   if (index) return index;
-  // Required lazily so the JSON is only parsed when the picker first opens.
-  const packed: Packed = require("../data/cities.json");
+  // Loaded lazily so the JSON is only parsed when the picker first opens.
+  const packed = await loadPacked();
+  if (index) return index;
   const lines = packed.data.split("\n");
   const n = lines.length;
   const ix: Index = {
@@ -82,8 +86,9 @@ export function searchCities(query: string, limit = 40): City[] {
   const [rawName, rawPlace = ""] = query.split(",");
   const q = fold(rawName.trim());
   const where = fold(rawPlace.trim());
-  if (!q) return [];
-  const ix = loadCities();
+  const ix = index;
+  // Call loadCities() first; until it finishes there is nothing to search.
+  if (!q || !ix) return [];
   const starts: number[] = [], words: number[] = [], inside: number[] = [];
   const wordQ = ` ${q}`;
   for (let i = 0; i < ix.key.length && starts.length < limit; i++) {

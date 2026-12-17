@@ -1,13 +1,15 @@
 // Your people: everyone saved on this phone. Tap to know them, or read a match.
 import { useMemo } from "react";
-import { Alert, LayoutAnimation, ScrollView, StyleSheet, Text, View } from "react-native";
+import { LayoutAnimation, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { buildChart, resolveBirth, signOf } from "@kissmet/engine";
 import { FadeIn, PressableScale, SkeletonCard, Starfield, thud, SoundToggle, Shine } from "@/components/motion";
 import { Inlay } from "@/components/Ornament";
 import { goToThem } from "@/lib/pair";
-import { deleteProfile, getMe, useProfiles, type SavedProfile } from "@/lib/profiles";
+import { clearProfiles, deleteProfile, getMe, useProfiles, type SavedProfile } from "@/lib/profiles";
+import { clearTarot } from "@/lib/tarotHistory";
+import { confirmDelete } from "@/lib/confirm";
 import { C, F } from "@/lib/theme";
 
 const SIGN_GLYPH: Record<string, string> = {
@@ -32,10 +34,20 @@ export default function People() {
   const canCompare = hasMe && profiles.filter((p) => !p.isMe).length >= 2;
 
   const remove = (p: SavedProfile) =>
-    Alert.alert(`Delete ${p.draft.name}?`, "Their details are removed from this phone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => { thud(); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); deleteProfile(p.id); } },
-    ]);
+    confirmDelete(
+      p.isMe ? "Delete your own details?" : `Delete ${p.draft.name}?`,
+      p.isMe ? "Your birth details and readings are removed from this phone." : "Their details and readings are removed from this phone.",
+      "Delete",
+      () => { thud(); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); deleteProfile(p.id); },
+    );
+
+  const wipe = () =>
+    confirmDelete(
+      "Delete all your data?",
+      "Everyone saved here, you included, with every match, quiz, palm, face and tarot reading, is removed from this phone. This can't be undone.",
+      "Delete everything",
+      () => { thud(); clearProfiles(); clearTarot(); router.dismissTo("/"); },
+    );
 
   return (
     <View style={s.root}>
@@ -116,6 +128,11 @@ export default function People() {
                 <Shine /><Text style={s.ctaText}>Add someone</Text>
               </PressableScale>
             </FadeIn>
+            {profiles.length > 0 && (
+              <PressableScale onPress={wipe} style={s.wipe} accessibilityLabel="Delete all my data">
+                <Text style={s.wipeText}>Delete all my data</Text>
+              </PressableScale>
+            )}
           </View>
         )}
       </ScrollView>
@@ -146,4 +163,6 @@ const s = StyleSheet.create({
   compareText: { color: C.gold, fontSize: 16, fontFamily: F.display, letterSpacing: 1 },
   cta: { backgroundColor: C.rose, borderRadius: 16, overflow: "hidden", paddingVertical: 17, alignItems: "center", marginTop: 8 },
   ctaText: { color: C.onAccent, fontSize: 16, fontFamily: F.displayBold, letterSpacing: 1 },
+  wipe: { alignSelf: "center", paddingVertical: 14, paddingHorizontal: 20, marginTop: 18 },
+  wipeText: { color: C.warn, fontSize: 14, fontFamily: F.display, letterSpacing: 1 },
 });

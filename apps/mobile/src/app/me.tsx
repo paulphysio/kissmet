@@ -286,7 +286,10 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
         <Text style={s.small}>Strongest element {p.bazi.strongest}, weakest {p.bazi.weakest}.</Text>
       </Section>
 
-      <Section title={`Life path ${p.lifePath}`} delay={next()}><Text style={s.body}>{PATH[p.lifePath]}</Text></Section>
+      <Section title="Numerology" delay={next()}>
+        <Text style={s.label}>Life path {p.lifePath}</Text>
+        <Text style={s.body}>{PATH[p.lifePath]}</Text>
+      </Section>
 
       <FadeIn delay={next()} style={{ gap: 10 }}>
         <PressableScale

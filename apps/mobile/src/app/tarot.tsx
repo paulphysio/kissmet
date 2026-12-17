@@ -2,7 +2,7 @@
 // one by one. Params: ?spread=yesno|ppf|bond|cross  ?them=Name (bond spread).
 // Finished readings save themselves to "Past readings" on this phone.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Animated, Easing, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success, thud, useReducedMotion } from "@/components/motion";
@@ -12,6 +12,7 @@ import { sfx } from "@/lib/sound";
 import { cardText, decodeReading, draw, SPREADS, spreadById, summary, type Drawn, type Spread } from "@/lib/tarot";
 import { clearTarot, deleteTarot, getTarot, saveTarot, useTarotHistory, type SavedTarot } from "@/lib/tarotHistory";
 import { C, F } from "@/lib/theme";
+import { confirmDelete } from "@/lib/confirm";
 
 type Phase = "pick" | "ready" | "shuffling" | "read" | "history" | "past";
 
@@ -93,17 +94,13 @@ export default function Tarot() {
   const removePast = () => {
     const id = pastId;
     if (!id) return;
-    Alert.alert("Delete this reading?", "It's removed from this phone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => { thud(); deleteTarot(id); stopTimers(); setPastId(null); setPhase(items.length > 1 ? "history" : home()); } },
-    ]);
+    confirmDelete("Delete this reading?", "It's removed from this phone.", "Delete",
+      () => { thud(); deleteTarot(id); stopTimers(); setPastId(null); setPhase(items.length > 1 ? "history" : home()); });
   };
 
   const clearAll = () =>
-    Alert.alert("Delete all past readings?", "Every saved reading is removed from this phone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete all", style: "destructive", onPress: () => { thud(); clearTarot(); setPhase(home()); } },
-    ]);
+    confirmDelete("Delete all past readings?", "Every saved reading is removed from this phone.", "Delete all",
+      () => { thud(); clearTarot(); setPhase(home()); });
 
   const pastLink = items.length > 0 && (
     <PressableScale onPress={() => setPhase("history")} style={s.pastLink} accessibilityLabel={`Past readings, ${items.length}`}>
