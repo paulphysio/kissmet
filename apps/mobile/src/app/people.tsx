@@ -11,6 +11,11 @@ import { clearProfiles, deleteProfile, getMe, useProfiles, type SavedProfile } f
 import { clearTarot } from "@/lib/tarotHistory";
 import { confirmDelete } from "@/lib/confirm";
 import { C, F, tint } from "@/lib/theme";
+import { DailyNotesCard } from "@/components/DailyNotesCard";
+import { disableDaily } from "@/lib/notify";
+import { clearRooms } from "@/lib/rooms";
+import { clearCycle } from "@/lib/cycle";
+import { getNotify } from "@/lib/notifySettings";
 
 const SIGN_GLYPH: Record<string, string> = {
   Aries: "♈︎", Taurus: "♉︎", Gemini: "♊︎", Cancer: "♋︎", Leo: "♌︎", Virgo: "♍︎",
@@ -38,15 +43,15 @@ export default function People() {
       p.isMe ? "Delete your own details?" : `Delete ${p.draft.name}?`,
       p.isMe ? "Your birth details and readings are removed from this phone." : "Their details and readings are removed from this phone.",
       "Delete",
-      () => { thud(); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); deleteProfile(p.id); },
+      () => { thud(); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); deleteProfile(p.id); if (getNotify()?.personId === p.id) disableDaily(); },
     );
 
   const wipe = () =>
     confirmDelete(
       "Delete all your data?",
-      "Everyone saved here, you included, with every match, quiz, palm, face and tarot reading, is removed from this phone. This can't be undone.",
+      "Everyone saved here, you included, with every match, quiz, palm, face and tarot reading, chat and cycle date, is removed from this phone. This can't be undone.",
       "Delete everything",
-      () => { thud(); clearProfiles(); clearTarot(); router.dismissTo("/"); },
+      () => { thud(); clearProfiles(); clearTarot(); disableDaily(); clearRooms(); clearCycle(); router.dismissTo("/"); },
     );
 
   return (
@@ -121,6 +126,11 @@ export default function People() {
                   <Text style={s.compareText}>⚖︎  Compare side by side</Text>
                   <Text style={s.sub}>Two or three people against you</Text>
                 </PressableScale>
+              </FadeIn>
+            )}
+            {profiles.some((p) => !p.isMe) && (
+              <FadeIn delay={profiles.length * 50 + 60}>
+                <DailyNotesCard people={profiles.filter((p) => !p.isMe)} />
               </FadeIn>
             )}
             <FadeIn delay={profiles.length * 50 + 80}>

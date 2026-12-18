@@ -258,6 +258,16 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
         </PressableScale>
       </FadeIn>
 
+      {isMe && (
+        <FadeIn delay={next()}>
+          <PressableScale onPress={() => router.push("/cycle")} style={[s.card, s.invite]} accessibilityLabel="Open your private cycle tracker">
+            <Text style={s.secTitle}>Your cycle</Text>
+            <Text style={s.body}>Track your period and see where you are in your cycle. Private: it stays on this phone and is never shown to a match.</Text>
+            <Text style={s.linkText}>Open ›</Text>
+          </PressableScale>
+        </FadeIn>
+      )}
+
       <Section title={isMe ? "Your power" : "Their power"} delay={next()}><Text style={s.body}>{p.witch.power}</Text></Section>
       <Section title={isMe ? "Your shadow" : "Their shadow"} delay={next()}><Text style={s.body}>{p.witch.shadow}</Text></Section>
       {isMe && <Section title="Work on this" delay={next()}><Text style={s.body}>{p.witch.practice}</Text></Section>}

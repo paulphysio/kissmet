@@ -35,6 +35,25 @@ export ANTHROPIC_API_KEY=...     # PowerShell: $env:ANTHROPIC_API_KEY="..."
 npm run demo -- --write
 ```
 
+## Switching on the chat server
+
+Typed "Ask" questions, photo palm and face readings, and private two-person chats
+(which unlock the intimacy section) all run on `apps/chat-worker`, a Cloudflare
+Worker. Until it is deployed and the app knows its address, those features say
+they are "not switched on yet". To switch them on:
+
+```sh
+cd apps/chat-worker
+npx wrangler login                               # opens a browser, your Cloudflare account
+npx wrangler secret put ANTHROPIC_API_KEY        # paste the key when asked; it never goes in the repo
+npx wrangler deploy                              # prints https://kissmet-chat.<you>.workers.dev
+```
+
+Then create `apps/mobile/.env` (gitignored) with
+`EXPO_PUBLIC_CHAT_URL=https://kissmet-chat.<you>.workers.dev`, rebuild the web app
+and deploy it. Chats use a Durable Object (free plan is fine): one per chat,
+messages delete themselves after 24 hours, and either person can delete a chat for both.
+
 ## Engine notes
 
 - Planet positions come from [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT), accurate to about an arcminute. Houses are whole-sign from the ascendant.
@@ -44,8 +63,8 @@ npm run demo -- --write
 
 ## Product rules baked into the code
 
-- The intimacy section exists only when both people have connected and opted in (`writeReport(digest, { intimacy: true })`).
-- No one's menstrual cycle, health or appearance is ever sent to the model or shown to a match.
+- The intimacy section unlocks only when both people have joined a private chat, are 18 or over (from their own birth date) and both said yes. Either can say no or delete the chat, which locks it again.
+- No one's menstrual cycle, health or appearance is ever sent to the model or shown to a match. The cycle tracker is for yourself only and stays on the phone.
 - Readings describe preferences and communication, never whether someone will consent.
 
 See [docs/blueprint.html](docs/blueprint.html) for the roadmap.

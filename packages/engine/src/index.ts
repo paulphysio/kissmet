@@ -11,7 +11,7 @@ export * from "./astro";
 export * from "./time";
 export { profile, type Profile, type WitchType, type Modality } from "./profile";
 export { bestDates, dailyFacts, type DailyFacts, type GoodDate } from "./daily";
-export type { WesternResult, VedicResult, BaziResult, NumerologyResult };
+export type { WesternResult, VedicResult, BaziResult, NumerologyResult, BloodGroup };
 export type { Aspect, AspectName, Theme } from "./western";
 
 export interface Person {

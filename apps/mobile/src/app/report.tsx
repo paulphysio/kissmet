@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { compatibility } from "@kissmet/engine";
+import { compatibility, type Compatibility, type Person } from "@kissmet/engine";
+import { BeyondCard } from "@/components/BeyondCard";
+import { IntimacyCard } from "@/components/IntimacyCard";
 import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, SoundToggle, Starfield } from "@/components/motion";
 import { Orbit } from "@/components/Orbit";
 import { Divider, Inlay } from "@/components/Ornament";
@@ -19,6 +21,8 @@ export default function Report() {
   const [pair] = useState(getPair);
   const [r, setR] = useState<ShowUpReport | null>(null);
   const [caveats, setCaveats] = useState<string[]>([]);
+  const [stars, setStars] = useState(0);
+  const [comp, setComp] = useState<Compatibility | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -27,6 +31,8 @@ export default function Report() {
       try {
         const c = compatibility(pair.a, pair.b);
         setCaveats(c.caveats);
+        setStars(c.overall);
+        setComp(c);
         setR(showUp(c));
       } catch { setError(true); }
     }, 120);
@@ -58,14 +64,14 @@ export default function Report() {
             <SkeletonCard lines={5} />
           </View>
         ) : (
-          <Body r={r} caveats={caveats} />
+          <Body r={r} caveats={caveats} pa={pair.a} pb={pair.b} stars={stars} comp={comp} />
         )}
       </ScrollView>
     </View>
   );
 }
 
-function Body({ r, caveats }: { r: ShowUpReport; caveats: string[] }) {
+function Body({ r, caveats, pa, pb, stars, comp }: { r: ShowUpReport; caveats: string[]; pa: Person; pb: Person; stars: number; comp: Compatibility | null }) {
   let i = 0;
   const next = () => 150 + 110 * i++;
   return (
@@ -94,6 +100,10 @@ function Body({ r, caveats }: { r: ShowUpReport; caveats: string[] }) {
         </View>
       </FadeIn>
 
+      <FadeIn delay={next()}>
+        <BeyondCard a={pa} b={pb} stars={stars} />
+      </FadeIn>
+
       {r.areas.map((a) => (
         <FadeIn key={a.id} delay={next()}>
           <View style={s.card}>
@@ -119,11 +129,7 @@ function Body({ r, caveats }: { r: ShowUpReport; caveats: string[] }) {
       ))}
 
       <FadeIn delay={next()}>
-        <View style={[s.card, s.locked]}>
-          <Text style={s.lockTitle}>Sex & intimacy</Text>
-          <Text style={s.body}>Pace, initiation and what works for you two. Written around consent and talking openly.</Text>
-          <Text style={s.small}>This section unlocks only when you both join Kissmet, are over 18 and opt in.</Text>
-        </View>
+        {comp ? <IntimacyCard c={comp} b={pb} /> : null}
       </FadeIn>
 
       <FadeIn delay={next()}>

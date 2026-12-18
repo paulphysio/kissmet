@@ -4,14 +4,22 @@ import { Redirect, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   bestDates, compatibility, dailyFacts, digest,
-  type Compatibility, type DailyFacts, type Digest, type GoodDate, type ReadingName,
+  type Compatibility, type DailyFacts, type Digest, type GoodDate, type Person, type ReadingName,
 } from "@kissmet/engine";
 import { MergingCircles } from "@/components/MergingCircles";
 import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, Starfield, success, SoundToggle } from "@/components/motion";
 import { Orbit } from "@/components/Orbit";
 import { Inlay } from "@/components/Ornament";
+import { MOOD } from "@/lib/moods";
+import { BeyondCard } from "@/components/BeyondCard";
+import { ChatLink } from "@/components/ChatLink";
+import { findProfile } from "@/lib/beyond";
+import { bloodText, numerologyText, witchMatch } from "@/lib/extras";
+import { useProfiles, type SavedProfile } from "@/lib/profiles";
 import { getPair } from "@/lib/pair";
 import { C, verdict, F, tint } from "@/lib/theme";
+
+const profileRoute = (p: SavedProfile) => ({ pathname: "/me" as const, params: p.isMe ? {} : { id: p.id } });
 
 const READINGS: [ReadingName, string][] = [
   ["chemistry", "Chemistry"],
@@ -20,15 +28,6 @@ const READINGS: [ReadingName, string][] = [
   ["karmicBond", "Karmic bond"],
   ["luckyCharm", "Lucky charm"],
 ];
-
-const MOOD: Record<string, string> = {
-  open: "Open today. A good day to reach out.",
-  slow: "Slow to respond today. Keep messages short.",
-  touchy: "Touchy today. Skip anything that could start an argument.",
-  "low-energy": "Low on energy. Don't push plans or deep talks.",
-  intense: "Feeling things strongly today. Be gentle.",
-  steady: "An ordinary day. No need to overthink it.",
-};
 
 const STATUS = [
   "Plotting both birth charts",
@@ -115,16 +114,21 @@ export default function Result() {
             <SkeletonCard lines={3} />
           </View>
         ) : (
-          <Revealed r={reading} />
+          <Revealed r={reading} a={pair.a} b={pair.b} />
         )}
       </ScrollView>
     </View>
   );
 }
 
-function Revealed({ r }: { r: Reading }) {
+function Revealed({ r, a, b }: { r: Reading; a: Person; b: Person }) {
   const { c, d, facts, dates } = r;
   const v = c.systems.vedic, z = c.systems.bazi;
+  const { profiles } = useProfiles();
+  const pa = findProfile(profiles, a.name, a.birth.date);
+  const pb = findProfile(profiles.filter((p) => p.id !== pa?.id), b.name, b.birth.date);
+  const wm = pa?.quiz && pb?.quiz ? witchMatch(c.A.name, c.B.name, pa.quiz, pb.quiz) : null;
+  const num = numerologyText(c.A.name, c.B.name, c.systems.numerology);
   let i = 0;
   const next = () => 900 + 140 * i++; // stagger after the circles merge
 
@@ -150,6 +154,7 @@ function Revealed({ r }: { r: Reading }) {
         <PressableScale onPress={() => router.push("/share")} style={s.synLink} accessibilityLabel="Share your match card">
           <Text style={s.tarotLinkText}>↗ Share your match card</Text>
         </PressableScale>
+        <ChatLink name={c.B.name} date={b.birth.date} />
       </FadeIn>
 
       <Section title="Five readings" delay={next()}>
@@ -208,10 +213,42 @@ function Revealed({ r }: { r: Reading }) {
         {z.notes.map((n) => <Text key={n} style={s.small}>· {n}</Text>)}
       </Section>
 
-      <Section title="Numerology & blood group" score={`${c.systems.numerology.score}`} delay={next()}>
-        <Text style={s.small}>Life paths {d.numerology}</Text>
-        {c.systems.blood !== undefined && <Text style={s.small}>Blood group match: {c.systems.blood}</Text>}
+      <Section title="Numerology" score={`${c.systems.numerology.score}`} delay={next()}>
+        {num.lines.map((l) => <Text key={l} style={s.body}>{l}</Text>)}
+        <Text style={s.small}>{num.relation}</Text>
       </Section>
+
+      <Section title="Blood group" score={c.systems.blood !== undefined ? `${c.systems.blood}` : undefined} delay={next()}>
+        {a.bloodGroup && b.bloodGroup && c.systems.blood !== undefined
+          ? bloodText(c.A.name, c.B.name, a.bloodGroup, b.bloodGroup, c.systems.blood).map((l) => <Text key={l} style={s.body}>{l}</Text>)
+          : (
+            <>
+              <Text style={s.small}>Add {!a.bloodGroup && !b.bloodGroup ? "both blood groups" : `${!a.bloodGroup ? c.A.name : c.B.name}'s blood group`} to see how your types fit.</Text>
+              {(!a.bloodGroup ? pa : pb) ? (
+                <PressableScale onPress={() => router.push(profileRoute(!a.bloodGroup ? pa! : pb!))} style={s.inlineLink} accessibilityLabel="Add blood group">
+                  <Text style={s.inlineLinkText}>Add it ›</Text>
+                </PressableScale>
+              ) : null}
+            </>
+          )}
+      </Section>
+
+      <Section title="Witchy match" score={wm ? `${wm.score}` : undefined} delay={next()}>
+        {wm ? wm.lines.map((l) => <Text key={l} style={s.body}>{l}</Text>) : (
+          <>
+            <Text style={s.small}>Take the witchy quiz for {!pa?.quiz && !pb?.quiz ? "both of you" : !pa?.quiz ? c.A.name : c.B.name} to see how your magic fits together.</Text>
+            {(!pa?.quiz ? pa : pb) ? (
+              <PressableScale onPress={() => router.push({ pathname: "/quiz", params: { id: (!pa?.quiz ? pa : pb)!.id } })} style={s.inlineLink} accessibilityLabel="Take the witchy quiz">
+                <Text style={s.inlineLinkText}>Take the quiz ›</Text>
+              </PressableScale>
+            ) : <Text style={s.small}>Save both of you in Your people first.</Text>}
+          </>
+        )}
+      </Section>
+
+      <FadeIn delay={next()}>
+        <BeyondCard a={a} b={b} stars={c.overall} />
+      </FadeIn>
 
       <FadeIn delay={next()}>
         <PressableScale onPress={() => router.push("/report")} style={[s.card, s.reportCard]} accessibilityLabel="Open the full report: how you two show up">

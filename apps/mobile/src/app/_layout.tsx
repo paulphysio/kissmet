@@ -7,10 +7,12 @@ import { useFonts } from "expo-font";
 import { Cinzel_600SemiBold, Cinzel_700Bold } from "@expo-google-fonts/cinzel";
 import { CormorantGaramond_500Medium_Italic } from "@expo-google-fonts/cormorant-garamond";
 import { loadProfiles } from "@/lib/profiles";
+import { refreshDaily } from "@/lib/notify";
 import { startSound } from "@/lib/sound";
 import { C, F } from "@/lib/theme";
 
 loadProfiles();
+refreshDaily();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ Cinzel_600SemiBold, Cinzel_700Bold, CormorantGaramond_500Medium_Italic });
@@ -38,6 +40,9 @@ export default function RootLayout() {
         <Stack.Screen name="synastry" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="report" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="share" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="chat" />
+        <Stack.Screen name="join" />
+        <Stack.Screen name="cycle" />
         <Stack.Screen name="face" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="palm" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="tarot" options={{ animation: "slide_from_right" }} />

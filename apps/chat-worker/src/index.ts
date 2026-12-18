@@ -8,10 +8,15 @@ import Anthropic from "@anthropic-ai/sdk";
 import { compatibility, dailyFacts, digest } from "@kissmet/engine";
 import { answerQuestion, MAX_PALM_BASE64, MAX_QUESTION_CHARS, NotAFace, NotAPalm, readFace, readPalm, WriterRefusal } from "@kissmet/writer";
 import { z } from "zod";
+import { Room, RoomRequest } from "./rooms";
+
+export { Room };
 
 interface Env {
   ANTHROPIC_API_KEY: string;
   PER_IP?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+  ROOM_IP?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+  ROOMS?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
 }
 
 const tzOk = (tz: string) => {
@@ -45,13 +50,24 @@ const ImageBody = z.object({
   mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
 });
 
+// The app runs on kissmet.expo.app (phones don't need CORS). No cookies are used.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type",
+  "access-control-max-age": "86400",
+};
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...CORS } });
+
+const RoomBody = z.object({ room: z.string().regex(/^[0-9a-f]{32}$/) }).passthrough();
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (req.method === "GET" && url.pathname === "/") return json({ ok: true, service: "kissmet-chat" });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (req.method === "GET" && url.pathname === "/") return json({ ok: true, service: "kissmet-chat", rooms: Boolean(env.ROOMS) });
+    if (req.method === "POST" && url.pathname === "/room") return room(req, env);
     const route = req.method === "POST" && ["/ask", "/palm", "/face"].includes(url.pathname) ? url.pathname : null;
     if (!route) return json({ error: "Not found" }, 404);
     if (!env.ANTHROPIC_API_KEY) return json({ error: "Server is missing its API key" }, 500);
@@ -115,4 +131,23 @@ async function image(req: Request, env: Env, route: "/palm" | "/face"): Promise<
     console.error(route, "failed", e instanceof Error ? e.message : "unknown");
     return json({ error: "Something went wrong." }, 500);
   }
+}
+
+async function room(req: Request, env: Env): Promise<Response> {
+  if (!env.ROOMS) return json({ error: "Chats aren't switched on on this server." }, 503);
+  const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+  if (env.ROOM_IP && !(await env.ROOM_IP.limit({ key: ip })).success) return json({ error: "Slow down a little." }, 429);
+  if (Number(req.headers.get("content-length") ?? 0) > 4000) return json({ error: "Message too long." }, 413);
+  let raw: unknown;
+  let roomId: string;
+  try {
+    raw = await req.json();
+    roomId = RoomBody.parse(raw).room;
+    RoomRequest.parse(raw);
+  } catch {
+    return json({ error: "Bad request" }, 400);
+  }
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(roomId));
+  const res = await stub.fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(raw) }));
+  return new Response(res.body, { status: res.status, headers: { "content-type": "application/json", ...CORS } });
 }
