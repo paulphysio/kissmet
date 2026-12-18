@@ -1,5 +1,6 @@
 // Holds the pair the user just entered, so the result screen can read it
 // without stuffing birth data into the URL.
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Person } from "@kissmet/engine";
 import type { PersonDraft } from "@/components/PersonForm";
 
@@ -27,3 +28,20 @@ export const getPair = () => current;
 let jump: { b?: PersonDraft } | null = null;
 export const goToThem = (b?: PersonDraft) => { jump = { b }; };
 export const takeJump = () => { const j = jump; jump = null; return j; };
+
+// Paying on the web leaves the page for Stripe and comes back with a reload,
+// which clears the pair above. Keep it on this device until the payment returns.
+const PENDING = "kissmet.pendingPair.v1";
+export const keepPairForCheckout = () =>
+  current ? AsyncStorage.setItem(PENDING, JSON.stringify(current)).catch(() => {}) : Promise.resolve();
+export async function restorePairAfterCheckout(): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(PENDING);
+    await AsyncStorage.removeItem(PENDING);
+    if (!raw) return false;
+    const x = JSON.parse(raw) as { a: Person; b: Person };
+    if (!x?.a?.birth || !x?.b?.birth) return false;
+    current = x;
+    return true;
+  } catch { return false; }
+}

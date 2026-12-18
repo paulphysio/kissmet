@@ -15,6 +15,7 @@ import { DailyNotesCard } from "@/components/DailyNotesCard";
 import { disableDaily } from "@/lib/notify";
 import { clearRooms } from "@/lib/rooms";
 import { clearCycle } from "@/lib/cycle";
+import { leaveMeet } from "@/lib/meet";
 import { getNotify } from "@/lib/notifySettings";
 
 const SIGN_GLYPH: Record<string, string> = {
@@ -51,7 +52,7 @@ export default function People() {
       "Delete all your data?",
       "Everyone saved here, you included, with every match, quiz, palm, face and tarot reading, chat and cycle date, is removed from this phone. This can't be undone.",
       "Delete everything",
-      () => { thud(); clearProfiles(); clearTarot(); disableDaily(); clearRooms(); clearCycle(); router.dismissTo("/"); },
+      () => { thud(); clearProfiles(); clearTarot(); disableDaily(); clearRooms(); clearCycle(); leaveMeet().catch(() => {}); router.dismissTo("/"); },
     );
 
   return (
@@ -138,6 +139,7 @@ export default function People() {
                 <Shine /><Text style={s.ctaText}>Add someone</Text>
               </PressableScale>
             </FadeIn>
+            <PressableScale onPress={() => router.push("/privacy")} style={{ alignSelf: "center", paddingVertical: 8 }} accessibilityLabel="Privacy and rules"><Text style={{ color: C.mute, fontSize: 13, textDecorationLine: "underline" }}>Privacy and rules</Text></PressableScale>
             {profiles.length > 0 && (
               <PressableScale onPress={wipe} style={s.wipe} accessibilityLabel="Delete all my data">
                 <Text style={s.wipeText}>Delete all my data</Text>

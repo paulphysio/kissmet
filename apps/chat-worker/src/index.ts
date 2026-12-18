@@ -8,15 +8,18 @@ import Anthropic from "@anthropic-ai/sdk";
 import { compatibility, dailyFacts, digest } from "@kissmet/engine";
 import { answerQuestion, MAX_PALM_BASE64, MAX_QUESTION_CHARS, NotAFace, NotAPalm, readFace, readPalm, WriterRefusal } from "@kissmet/writer";
 import { z } from "zod";
+import { CheckBody, checkout, prices, CheckoutBody, payEnabled, renew, verify, VerifyBody, type PayEnv } from "./pay";
+import { Directory, MeetRequest } from "./meet";
 import { Room, RoomRequest } from "./rooms";
 
-export { Room };
+export { Directory, Room };
 
-interface Env {
+interface Env extends PayEnv {
   ANTHROPIC_API_KEY: string;
   PER_IP?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
   ROOM_IP?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
   ROOMS?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
+  MEET?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
 }
 
 const tzOk = (tz: string) => {
@@ -66,8 +69,13 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-    if (req.method === "GET" && url.pathname === "/") return json({ ok: true, service: "kissmet-chat", rooms: Boolean(env.ROOMS) });
+    if (req.method === "GET" && url.pathname === "/") return json({
+      ok: true, service: "kissmet-chat", rooms: Boolean(env.ROOMS), meet: Boolean(env.MEET && env.ROOMS), ask: Boolean(env.ANTHROPIC_API_KEY),
+      pay: payEnabled(env) ? await prices(env) : null,
+    });
     if (req.method === "POST" && url.pathname === "/room") return room(req, env);
+    if (req.method === "POST" && url.pathname === "/meet") return meet(req, env);
+    if (req.method === "POST" && url.pathname.startsWith("/pay/")) return pay(req, env, url.pathname);
     const route = req.method === "POST" && ["/ask", "/palm", "/face"].includes(url.pathname) ? url.pathname : null;
     if (!route) return json({ error: "Not found" }, 404);
     if (!env.ANTHROPIC_API_KEY) return json({ error: "Server is missing its API key" }, 500);
@@ -149,5 +157,48 @@ async function room(req: Request, env: Env): Promise<Response> {
   }
   const stub = env.ROOMS.get(env.ROOMS.idFromName(roomId));
   const res = await stub.fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(raw) }));
+  return new Response(res.body, { status: res.status, headers: { "content-type": "application/json", ...CORS } });
+}
+
+async function pay(req: Request, env: Env, path: string): Promise<Response> {
+  if (!payEnabled(env)) return json({ error: "Payments aren't switched on yet." }, 503);
+  const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+  if (env.ROOM_IP && !(await env.ROOM_IP.limit({ key: ip })).success) return json({ error: "Slow down a little." }, 429);
+  let raw: unknown;
+  try { raw = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
+  try {
+    if (path === "/pay/checkout") {
+      const b = CheckoutBody.safeParse(raw);
+      if (!b.success) return json({ error: "Bad request" }, 400);
+      return json(await checkout(env, b.data));
+    }
+    if (path === "/pay/verify") {
+      const b = VerifyBody.safeParse(raw);
+      if (!b.success) return json({ error: "Bad request" }, 400);
+      const r = await verify(env, b.data.session);
+      return r ? json({ pass: r.pass, plan: r.p.plan, pair: r.p.pair, exp: r.p.exp }) : json({ error: "That payment didn't go through." }, 402);
+    }
+    if (path === "/pay/check") {
+      const b = CheckBody.safeParse(raw);
+      if (!b.success) return json({ error: "Bad request" }, 400);
+      const r = await renew(env, b.data.pass);
+      return r ? json({ pass: r.pass, plan: r.p.plan, pair: r.p.pair, exp: r.p.exp }) : json({ error: "Premium has ended." }, 402);
+    }
+  } catch (e) {
+    console.error("pay", path, e instanceof Error ? e.message : "unknown");
+    return json({ error: "Payments are unavailable right now." }, 503);
+  }
+  return json({ error: "Not found" }, 404);
+}
+
+async function meet(req: Request, env: Env): Promise<Response> {
+  if (!env.MEET) return json({ error: "Meet isn't switched on on this server." }, 503);
+  const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+  if (env.ROOM_IP && !(await env.ROOM_IP.limit({ key: ip })).success) return json({ error: "Slow down a little." }, 429);
+  if (Number(req.headers.get("content-length") ?? 0) > 4000) return json({ error: "Too large." }, 413);
+  let raw: unknown;
+  try { raw = await req.json(); MeetRequest.parse(raw); } catch { return json({ error: "Bad request" }, 400); }
+  const stub = env.MEET.get(env.MEET.idFromName("main"));
+  const res = await stub.fetch(new Request("https://meet/", { method: "POST", body: JSON.stringify(raw) }));
   return new Response(res.body, { status: res.status, headers: { "content-type": "application/json", ...CORS } });
 }

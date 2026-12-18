@@ -21,6 +21,15 @@ simple = { limit = 120, period = 60 }
 name = "ROOMS"
 class_name = "Room"
 
+# The Meet directory: one object for everyone who opted in.
+[[durable_objects.bindings]]
+name = "MEET"
+class_name = "Directory"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Directory"]

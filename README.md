@@ -54,6 +54,43 @@ Then create `apps/mobile/.env` (gitignored) with
 and deploy it. Chats use a Durable Object (free plan is fine): one per chat,
 messages delete themselves after 24 hours, and either person can delete a chat for both.
 
+### Meet (finding new people)
+
+Meet runs on the same worker (a second Durable Object, `Directory`). It is
+adults-only (checked on the server from the birth date), opt-in, and shows
+others only a codename, age, city, sun sign, short bio and the match score.
+Block hides two people from each other; an "under 18" report hides a profile at
+once, any other three reports hide it. Hidden profiles stay stored for review.
+Scoring runs the engine on the server, so use the Workers Paid plan
+($5/month): the free plan's 10 ms CPU limit is too small for it.
+
+### Payments (web, Stripe)
+
+Off until these are set; while off, everything in the app is free.
+
+```sh
+cd apps/chat-worker
+npx wrangler secret put STRIPE_SECRET_KEY       # sk_live_... (or sk_test_... to try it)
+npx wrangler secret put STRIPE_PRICE_PREMIUM    # price_... of a monthly recurring price
+npx wrangler secret put STRIPE_PRICE_REPORT     # price_... of a one-off price (optional)
+npx wrangler secret put PASS_SECRET             # any long random string; signs purchase passes
+```
+
+Premium unlocks the full report and synastry for every match; the one-off
+price unlocks them for one match. Stripe hosts the payment page; Kissmet never
+sees card details. Customers cancel from Stripe's receipt email (or turn on the
+customer portal in Stripe). Apple's App Store would need in-app purchase
+instead; this is for the web (and Android, sold outside Google Play billing
+only where Google allows it).
+
+### Android app
+
+```sh
+cd apps/mobile
+npx eas-cli env:create --name EXPO_PUBLIC_CHAT_URL --value https://kissmet-chat.<you>.workers.dev --environment preview --visibility plaintext
+npx eas-cli build --platform android --profile preview   # an .apk you can share as a link
+```
+
 ## Engine notes
 
 - Planet positions come from [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT), accurate to about an arcminute. Houses are whole-sign from the ascendant.

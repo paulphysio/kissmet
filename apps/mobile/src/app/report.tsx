@@ -11,6 +11,8 @@ import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, SoundToggle,
 import { Orbit } from "@/components/Orbit";
 import { Divider, Inlay } from "@/components/Ornament";
 import { getPair } from "@/lib/pair";
+import { Paywall } from "@/components/Paywall";
+import { pairKey, useAccess } from "@/lib/premium";
 import { showUp, type Area, type ShowUpReport } from "@/lib/showUp";
 import { C, F, tint } from "@/lib/theme";
 
@@ -19,6 +21,8 @@ const VERDICT_COLOR: Record<Area["verdict"], string> = { "A strength": C.good, W
 export default function Report() {
   const insets = useSafeAreaInsets();
   const [pair] = useState(getPair);
+  const key = pair ? pairKey(pair.a, pair.b) : null;
+  const access = useAccess(key);
   const [r, setR] = useState<ShowUpReport | null>(null);
   const [caveats, setCaveats] = useState<string[]>([]);
   const [stars, setStars] = useState(0);
@@ -63,6 +67,8 @@ export default function Report() {
             <SkeletonCard lines={6} />
             <SkeletonCard lines={5} />
           </View>
+        ) : !access.open ? (
+          <Paywall what="this full report" pair={key!} info={access.info} names={`${pair.a.name} and ${pair.b.name}`} />
         ) : (
           <Body r={r} caveats={caveats} pa={pair.a} pb={pair.b} stars={stars} comp={comp} />
         )}

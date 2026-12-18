@@ -11,6 +11,7 @@ import { Divider, Inlay } from "@/components/Ornament";
 import { setPair, takeJump, toPerson } from "@/lib/pair";
 import { getMe, saveProfile } from "@/lib/profiles";
 import { C, F, tint } from "@/lib/theme";
+import { ROOMS_ON } from "@/lib/rooms";
 
 type Step = 0 | 1 | 2;
 
@@ -115,6 +116,11 @@ export default function Home() {
                 <PressableScale onPress={() => router.push("/tarot")} style={s.ghost} accessibilityLabel="Tarot spreads">
                   <Text style={s.ghostText}>Tarot spreads</Text>
                 </PressableScale>
+                {ROOMS_ON && (
+                  <PressableScale onPress={() => router.push("/meet")} style={s.ghost} accessibilityLabel="Meet new people">
+                    <Text style={s.ghostText}>Meet new people</Text>
+                  </PressableScale>
+                )}
                 <View style={s.pairRow}>
                   <View style={s.half}>
                     <PressableScale onPress={() => router.push("/palm")} style={s.ghost} accessibilityLabel="Palm reading">

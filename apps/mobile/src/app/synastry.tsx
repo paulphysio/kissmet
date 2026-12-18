@@ -10,6 +10,8 @@ import { afterPaint, FadeIn, GrowBar, PressableScale, SkeletonCard, SoundToggle,
 import { Orbit } from "@/components/Orbit";
 import { Divider, Inlay } from "@/components/Ornament";
 import { getPair } from "@/lib/pair";
+import { Paywall } from "@/components/Paywall";
+import { pairKey, useAccess } from "@/lib/premium";
 import {
   aspectMeaning, aspectTitle, closeness, GLYPH, isEasy, LOVE_HOUSES, overlayText, placement, POINT_NAME, POINTS, THEMES,
 } from "@/lib/synastry";
@@ -21,6 +23,8 @@ const FIRST = 5; // links shown per list before "Show all"
 export default function Synastry() {
   const insets = useSafeAreaInsets();
   const [pair] = useState(getPair);
+  const key = pair ? pairKey(pair.a, pair.b) : null;
+  const access = useAccess(key);
   const [c, setC] = useState<Compatibility | null>(null);
   const [error, setError] = useState(false);
 
@@ -56,6 +60,8 @@ export default function Synastry() {
             <SkeletonCard lines={4} />
             <SkeletonCard lines={6} />
           </View>
+        ) : !access.open ? (
+          <Paywall what="the full synastry" pair={key!} info={access.info} names={`${pair.a.name} and ${pair.b.name}`} />
         ) : (
           <Body c={c} />
         )}
