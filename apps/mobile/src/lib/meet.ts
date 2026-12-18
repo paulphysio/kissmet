@@ -80,7 +80,13 @@ export async function joinMeet(me: PersonDraft, opts: { gender: Gender; seeking:
 }
 
 export const meetMe = () => call<{ me: MeetMe; inbox: number }>({ op: "me", token: need() });
-export const browse = () => call<{ people: MeetCard[]; more: boolean }>({ op: "browse", token: need() });
+const browseOnce = () => call<{ people: MeetCard[]; more: boolean }>({ op: "browse", token: need() });
+/** The server scores a few new people per request (to stay on Cloudflare's free plan), so ask a few times. */
+export async function browse(): Promise<{ people: MeetCard[]; more: boolean }> {
+  let r = await browseOnce();
+  for (let i = 0; i < 6 && r.more && r.people.length < 30; i++) r = await browseOnce();
+  return r;
+}
 export const inbox = () => call<{ hellos: MeetCard[] }>({ op: "inbox", token: need() });
 export const block = (who: string) => call({ op: "block", token: need(), who });
 export const report = (who: string, reason: ReportReason) => call({ op: "report", token: need(), who, reason });

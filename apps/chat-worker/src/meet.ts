@@ -50,7 +50,11 @@ export const MIN_AGE = 18;
 export const HELLOS_PER_DAY = 20;
 export const HIDE_AFTER_REPORTS = 3;
 const PAGE = 30;
-const NEW_SCORES_PER_BROWSE = 40; // keeps each request's CPU small; the rest are scored next time
+// Scoring one pair takes about 1 ms. Cloudflare's free plan allows 10 ms of CPU
+// per request, so each request scores only a few new pairs; the app asks again
+// ("more") until the list is full. Scores are cached, so this only happens once.
+const NEW_SCORES_PER_BROWSE = 5;
+const NEW_SCORES_PER_INBOX = 3;
 const ACTIVE_MS = 60 * 24 * 3600 * 1000;
 
 export function ageOn(date: string, now = new Date()): number {
@@ -158,11 +162,16 @@ export class Directory {
 
       case "inbox": {
         const items = [];
+        let fresh = 0;
         for (const h of me.inbox) {
           const from = await this.get(h.from);
           if (from && !from.hidden && !me.blocked.includes(from.id)) {
             let s = await this.state.storage.get<number>(`s:${[me.id, from.id].sort().join(":")}`);
-            if (s === undefined) { try { s = compatibility(person(me), person(from)).overall; } catch { s = 0; } }
+            if (s === undefined && fresh < NEW_SCORES_PER_INBOX) {
+              try { s = compatibility(person(me), person(from)).overall; } catch { s = 0; }
+              await this.state.storage.put(`s:${[me.id, from.id].sort().join(":")}`, s);
+              fresh++;
+            }
             items.push({ ...card(from, s), at: h.at });
           }
         }

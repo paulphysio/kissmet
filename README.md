@@ -61,8 +61,9 @@ adults-only (checked on the server from the birth date), opt-in, and shows
 others only a codename, age, city, sun sign, short bio and the match score.
 Block hides two people from each other; an "under 18" report hides a profile at
 once, any other three reports hide it. Hidden profiles stay stored for review.
-Scoring runs the engine on the server, so use the Workers Paid plan
-($5/month): the free plan's 10 ms CPU limit is too small for it.
+Everything here runs on Cloudflare's free Workers plan: scoring a pair takes
+about 1 ms, so each request scores at most 5 new pairs and caches them. The
+only running cost is Anthropic (Claude Haiku) for typed questions and photo readings.
 
 ### Payments (web, Stripe)
 
