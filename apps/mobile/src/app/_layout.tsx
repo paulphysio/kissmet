@@ -37,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="compare" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="synastry" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="report" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="share" options={{ animation: "slide_from_bottom" }} />
         <Stack.Screen name="face" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="palm" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="tarot" options={{ animation: "slide_from_right" }} />

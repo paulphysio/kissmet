@@ -147,6 +147,9 @@ function Revealed({ r }: { r: Reading }) {
         <PressableScale onPress={() => router.push("/synastry")} style={s.synLink} accessibilityLabel="Read your full synastry">
           <Text style={s.tarotLinkText}>☊ Read your full synastry</Text>
         </PressableScale>
+        <PressableScale onPress={() => router.push("/share")} style={s.synLink} accessibilityLabel="Share your match card">
+          <Text style={s.tarotLinkText}>↗ Share your match card</Text>
+        </PressableScale>
       </FadeIn>
 
       <Section title="Five readings" delay={next()}>
