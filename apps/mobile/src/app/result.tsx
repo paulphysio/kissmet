@@ -20,6 +20,7 @@ import { getPair } from "@/lib/pair";
 import { C, verdict, F, tint } from "@/lib/theme";
 import { impress, luckyCharm } from "@/lib/advice";
 import { Rows } from "@/components/Ui";
+import { numMatchRows } from "@/lib/systems";
 
 const profileRoute = (p: SavedProfile) => ({ pathname: "/me" as const, params: p.isMe ? {} : { id: p.id } });
 
@@ -224,6 +225,7 @@ function Revealed({ r, a, b }: { r: Reading; a: Person; b: Person }) {
       <Section title="Numerology" score={`${c.systems.numerology.score}`} delay={next()}>
         {num.lines.map((l) => <Text key={l} style={s.body}>{l}</Text>)}
         <Text style={s.small}>{num.relation}</Text>
+        <Rows rows={numMatchRows(c.A.name, c.B.name, c.systems.numerology.A, c.systems.numerology.B)} />
       </Section>
 
       <Section title="Blood group" score={c.systems.blood !== undefined ? `${c.systems.blood}` : undefined} delay={next()}>

@@ -253,3 +253,19 @@ export function systemRows(k: SystemKey, p: Profile, x: Extra, year: number): Ro
     case "libido": return [];
   }
 }
+
+/** Numerology for a match: each person's love style and the challenges to watch. */
+export function numMatchRows(aName: string, bName: string, a: number, b: number): Row[] {
+  const pa = PATH[a], pb = PATH[b];
+  if (!pa || !pb) return [];
+  const classic = LIFE_MATCH[a]?.includes(b) || LIFE_MATCH[b]?.includes(a);
+  const pairing = classic ? "These numbers are classic partners."
+    : a === b ? "Same number: you understand each other and share the same blind spots."
+      : "Different drives. This works if you respect each other's pace.";
+  return [
+    { title: `Life paths ${a} and ${b}`, text: pairing },
+    { title: `${aName} in love`, text: toThem(pa[1]) },
+    { title: `${bName} in love`, text: toThem(pb[1]) },
+    { title: "Watch for", text: `${aName}: ${pa[3]} ${bName}: ${pb[3]}` },
+  ];
+}
