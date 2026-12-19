@@ -35,6 +35,8 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="me" />
+        <Stack.Screen name="today" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="system" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="people" />
         <Stack.Screen name="quiz" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="result" options={{ animation: "fade" }} />

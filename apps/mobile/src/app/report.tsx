@@ -15,6 +15,9 @@ import { Paywall } from "@/components/Paywall";
 import { pairKey, useAccess } from "@/lib/premium";
 import { showUp, type Area, type ShowUpReport } from "@/lib/showUp";
 import { C, F, tint } from "@/lib/theme";
+import { bottomLine, flags } from "@/lib/advice";
+import { scenarios } from "@/lib/scenarios";
+import { Rows } from "@/components/Ui";
 
 const VERDICT_COLOR: Record<Area["verdict"], string> = { "A strength": C.good, Workable: C.gold, "Needs work": C.garnet };
 
@@ -134,6 +137,20 @@ function Body({ r, caveats, pa, pb, stars, comp }: { r: ShowUpReport; caveats: s
         </FadeIn>
       ))}
 
+      {comp ? (
+        <>
+          <FadeIn delay={next()}>
+            <View style={s.card}>
+              <Text style={s.secTitle}>Real-life scenarios</Text>
+              <Rows rows={scenarios(comp)} />
+            </View>
+          </FadeIn>
+          <FadeIn delay={next()}>
+            <FlagsCard c={comp} />
+          </FadeIn>
+        </>
+      ) : null}
+
       <FadeIn delay={next()}>
         {comp ? <IntimacyCard c={comp} b={pb} /> : null}
       </FadeIn>
@@ -142,6 +159,25 @@ function Body({ r, caveats, pa, pb, stars, comp }: { r: ShowUpReport; caveats: s
         {caveats.map((x) => <Text key={x} style={s.caveat}>{x}</Text>)}
         <Text style={s.caveat}>For entertainment and reflection. Real people are more than their charts.</Text>
       </FadeIn>
+    </View>
+  );
+}
+
+function FlagsCard({ c }: { c: Compatibility }) {
+  const f = flags(c), b = bottomLine(c);
+  return (
+    <View style={s.card}>
+      <Text style={s.secTitle}>Green and red flags</Text>
+      <Text style={[s.label, { color: C.good }]}>Green flags</Text>
+      {f.green.map((t) => <Text key={t} style={s.body}>· {t}</Text>)}
+      <Text style={[s.label, { color: C.garnet }]}>Red flags</Text>
+      {f.red.map((t) => <Text key={t} style={s.body}>· {t}</Text>)}
+      <View style={s.todo}>
+        <Text style={s.label}>The bottom line</Text>
+        <Text style={s.body}>{b.verdict}</Text>
+        <Text style={s.small}>Strongest: {b.strongest}. Weakest: {b.weakest}.</Text>
+        <Text style={s.body}>{b.tip}</Text>
+      </View>
     </View>
   );
 }

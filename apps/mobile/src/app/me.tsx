@@ -15,6 +15,9 @@ import { cardOfTheDay, type Card } from "@/lib/tarot";
 import { HAND } from "@/lib/palm";
 import { FACE } from "@/lib/face";
 import { mainElement, witchReading } from "@/lib/witch";
+import { Rows } from "@/components/Ui";
+import { isAdult } from "@/lib/rooms";
+import { ADULT_ONLY, blueprint, SYSTEMS, toThem } from "@/lib/systems";
 import { C, F, tint } from "@/lib/theme";
 
 const SIGN: Record<string, string> = {
@@ -309,6 +312,29 @@ function Reveal({ p, saved, isMe, onEdit }: { p: Profile; saved: SavedProfile; i
         <Text style={s.body}>{PATH[p.lifePath]}</Text>
       </Section>
 
+      <Section title="Love blueprint" delay={next()}>
+        <Rows rows={blueprint(p).map((r) => (isMe ? r : { title: toThem(r.title), text: toThem(r.text) }))} />
+      </Section>
+
+      <FadeIn delay={next()}>
+        <View style={s.card}>
+          <Text style={s.secTitle}>Detailed readings</Text>
+          <Text style={s.small}>Every system on its own page{isMe && isAdult(saved.draft.date) ? ", including sex & intimacy and libido, which only you can see" : ""}.</Text>
+          <View style={s.chips}>
+            {SYSTEMS.filter(([k]) => !ADULT_ONLY.has(k) || (isMe && isAdult(saved.draft.date))).map(([k, label]) => (
+              <PressableScale
+                key={k}
+                onPress={() => router.push({ pathname: "/system", params: isMe ? { k } : { k, id: saved.id } })}
+                style={s.chip}
+                accessibilityLabel={label}
+              >
+                <Text style={s.chipText}>{label}</Text>
+              </PressableScale>
+            ))}
+          </View>
+        </View>
+      </FadeIn>
+
       <FadeIn delay={next()} style={{ gap: 10 }}>
         <PressableScale
           onPress={() => { goToThem(isMe ? undefined : saved.draft); router.dismissTo("/"); }}
@@ -403,4 +429,7 @@ const s = StyleSheet.create({
   ghost: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 16, paddingVertical: 15, alignItems: "center" },
   ghostText: { color: C.ink, fontSize: 15, fontFamily: F.display },
   caveat: { color: C.mute, fontSize: 12, textAlign: "center", marginTop: 4 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  chip: { borderColor: C.cardEdge, borderWidth: 1, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: tint(C.bg, 0.6) },
+  chipText: { color: C.gold, fontSize: 13, fontFamily: F.display },
 });

@@ -107,6 +107,9 @@ export default function Home() {
                 <PressableScale onPress={() => goTo(1)} style={s.cta} accessibilityLabel="Read a match">
                   <Shine /><Text style={s.ctaText}>Read a match</Text>
                 </PressableScale>
+                <PressableScale onPress={() => router.push("/today")} style={s.ghost} accessibilityLabel="Today">
+                  <Text style={s.ghostText}>Today</Text>
+                </PressableScale>
                 <PressableScale onPress={() => router.push("/me")} style={s.ghost} accessibilityLabel="Know yourself">
                   <Text style={s.ghostText}>Know yourself</Text>
                 </PressableScale>

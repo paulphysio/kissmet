@@ -18,6 +18,8 @@ import { bloodText, numerologyText, witchMatch } from "@/lib/extras";
 import { useProfiles, type SavedProfile } from "@/lib/profiles";
 import { getPair } from "@/lib/pair";
 import { C, verdict, F, tint } from "@/lib/theme";
+import { impress, luckyCharm } from "@/lib/advice";
+import { Rows } from "@/components/Ui";
 
 const profileRoute = (p: SavedProfile) => ({ pathname: "/me" as const, params: p.isMe ? {} : { id: p.id } });
 
@@ -169,6 +171,12 @@ function Revealed({ r, a, b }: { r: Reading; a: Person; b: Person }) {
         ))}
       </Section>
 
+      <LuckyCharm c={c} delay={next()} />
+
+      <Section title="Impress them first" delay={next()}>
+        <Rows rows={impressRows(c)} />
+      </Section>
+
       <Section title={`Today, ${c.B.name}`} delay={next()}>
         <Text style={s.body}>{MOOD[facts.mood]}</Text>
         <Text style={s.small}>Best time to message: {facts.talkWindow.label}</Text>
@@ -264,6 +272,33 @@ function Revealed({ r, a, b }: { r: Reading; a: Person; b: Person }) {
       </FadeIn>
     </View>
   );
+}
+
+function LuckyCharm({ c, delay }: { c: Compatibility; delay: number }) {
+  const l = luckyCharm(c);
+  return (
+    <Section title={`Lucky charm: ${l.title}`} score={`${l.score}`} delay={delay}>
+      <Text style={s.body}>{l.text}</Text>
+      {([["Peace", l.peace], ["Prosperity", l.prosperity]] as const).map(([k, v], j) => (
+        <View key={k} style={s.barRow}>
+          <View style={s.barHead}><Text style={s.barLabel}>{k}</Text><Text style={s.barNum}>{v}</Text></View>
+          <GrowBar pct={v} delay={delay + 200 + j * 90} color={v < 50 ? C.garnet : C.rose} />
+        </View>
+      ))}
+      <Text style={s.small}>{l.tip}</Text>
+    </Section>
+  );
+}
+
+function impressRows(c: Compatibility) {
+  const i = impress(c);
+  return [
+    { title: "Best first date", text: `${i.date}. ${i.why}` },
+    { title: "A trip, when it's time", text: `${i.trip}. ${i.when}.` },
+    { title: "What impresses them", text: i.impress },
+    { title: "Skip", text: i.skip },
+    { title: "Pace", text: i.pace },
+  ];
 }
 
 function Section({ title, score, delay, children }: { title: string; score?: string; delay: number; children: ReactNode }) {

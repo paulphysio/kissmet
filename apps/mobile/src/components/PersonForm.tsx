@@ -18,7 +18,7 @@ export interface PersonDraft {
 export const emptyPerson = (): PersonDraft => ({ name: "", date: "", time: "", city: null, blood: null });
 
 /** Turns typed digits into YYYY-MM-DD as the user types. */
-const maskDate = (v: string) => {
+export const maskDate = (v: string) => {
   const d = v.replace(/\D/g, "").slice(0, 8);
   return [d.slice(0, 4), d.slice(4, 6), d.slice(6, 8)].filter(Boolean).join("-");
 };
