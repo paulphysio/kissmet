@@ -30,6 +30,9 @@ async function markUsed() {
 
 export class ChatError extends Error {}
 
+/** The server is up but its Claude key hasn't been added yet. */
+const keyMissing = (res: Response, error?: string) => res.status === 500 && /API key/i.test(error ?? "");
+
 export async function askServer(a: Person, b: Person, question: string, history: { q: string; a: string }[], tz: string): Promise<Answer> {
   if (!CHAT_URL) throw new ChatError("Typed questions aren't switched on yet. Tap a question below.");
   const controller = new AbortController();
@@ -42,6 +45,7 @@ export async function askServer(a: Person, b: Person, question: string, history:
       signal: controller.signal,
     });
     const body = (await res.json().catch(() => ({}))) as { answer?: Answer; error?: string };
+    if (keyMissing(res, body.error)) throw new ChatError("Typed questions are coming soon. Tap a question below, those always work.");
     if (!res.ok || !body.answer) throw new ChatError(body.error ?? "The reader is unavailable right now.");
     await markUsed();
     return body.answer;
@@ -67,6 +71,7 @@ async function readPhoto<T>(path: "/palm" | "/face", name: string, imageBase64: 
       signal: controller.signal,
     });
     const body = (await res.json().catch(() => ({}))) as { reading?: unknown; error?: string };
+    if (keyMissing(res, body.error)) throw new ChatError("Photo readings are coming soon. The guided reading works now and is always free.");
     if (!res.ok || !check(body.reading)) throw new ChatError(body.error ?? "The reader is unavailable right now.");
     await markUsed();
     return body.reading;
