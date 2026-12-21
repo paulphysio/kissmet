@@ -12,11 +12,11 @@ import { clearTarot } from "@/lib/tarotHistory";
 import { confirmDelete } from "@/lib/confirm";
 import { C, F, tint } from "@/lib/theme";
 import { DailyNotesCard } from "@/components/DailyNotesCard";
-import { disableDaily } from "@/lib/notify";
+import { disableDaily, refreshDaily } from "@/lib/notify";
 import { clearRooms } from "@/lib/rooms";
 import { clearCycle } from "@/lib/cycle";
 import { leaveMeet } from "@/lib/meet";
-import { getNotify } from "@/lib/notifySettings";
+import { getNotify, setNotify } from "@/lib/notifySettings";
 
 const SIGN_GLYPH: Record<string, string> = {
   Aries: "♈︎", Taurus: "♉︎", Gemini: "♊︎", Cancer: "♋︎", Leo: "♌︎", Virgo: "♍︎",
@@ -44,7 +44,7 @@ export default function People() {
       p.isMe ? "Delete your own details?" : `Delete ${p.draft.name}?`,
       p.isMe ? "Your birth details and readings are removed from this phone." : "Their details and readings are removed from this phone.",
       "Delete",
-      () => { thud(); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); deleteProfile(p.id); if (getNotify()?.personId === p.id) disableDaily(); },
+      () => { thud(); LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); deleteProfile(p.id); const n = getNotify(); if (n?.personId === p.id) setNotify({ ...n, personId: null }); refreshDaily(); },
     );
 
   const wipe = () =>
@@ -131,7 +131,7 @@ export default function People() {
             )}
             {profiles.some((p) => !p.isMe) && (
               <FadeIn delay={profiles.length * 50 + 60}>
-                <DailyNotesCard people={profiles.filter((p) => !p.isMe)} />
+                <DailyNotesCard people={profiles.filter((p) => !p.isMe)} hasMe={profiles.some((p) => p.isMe)} />
               </FadeIn>
             )}
             <FadeIn delay={profiles.length * 50 + 80}>

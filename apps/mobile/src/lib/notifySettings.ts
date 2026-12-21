@@ -1,8 +1,9 @@
-// Who the daily note is about and when it arrives. Kept on this phone only.
+// When the daily notification arrives and, optionally, one person it also
+// mentions. Kept on this phone only.
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export interface NotifySettings { personId: string; hour: number }
+export interface NotifySettings { hour: number; personId: string | null }
 
 const KEY = "kissmet.notify.v1";
 let value: NotifySettings | null = null;
@@ -15,7 +16,7 @@ export function loadNotify(): Promise<NotifySettings | null> {
   loading ??= AsyncStorage.getItem(KEY)
     .then((raw) => {
       const x = raw ? (JSON.parse(raw) as Partial<NotifySettings>) : null;
-      value = x && typeof x.personId === "string" && typeof x.hour === "number" ? { personId: x.personId, hour: x.hour } : null;
+      value = x && typeof x.hour === "number" ? { hour: x.hour, personId: typeof x.personId === "string" ? x.personId : null } : null;
     })
     .catch(() => { value = null; })
     .finally(() => { ready = true; emit(); });

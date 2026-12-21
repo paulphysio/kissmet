@@ -26,6 +26,15 @@ class_name = "Room"
 name = "MEET"
 class_name = "Directory"
 
+# Daily notifications for the web app: one object holds every subscription.
+[[durable_objects.bindings]]
+name = "PUSH"
+class_name = "Pushes"
+
+# Sends the daily notifications that are due. Cron triggers are free.
+[triggers]
+crons = ["*/15 * * * *"]
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
@@ -33,3 +42,7 @@ new_sqlite_classes = ["Room"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Directory"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Pushes"]

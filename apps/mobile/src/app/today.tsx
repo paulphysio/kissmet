@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, MoonDisc, u } from "@/components/Ui";
+import { DailyNotesCard } from "@/components/DailyNotesCard";
 import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success } from "@/components/motion";
 import { Inlay } from "@/components/Ornament";
 import { cycleInfo, PHASE, useCycle } from "@/lib/cycle";
@@ -109,6 +110,12 @@ export default function Today() {
               <Text style={u.body}>{PHASE[cyc.phase].note}</Text>
               <Text style={u.small}>Private: only on this phone, never shown to anyone.</Text>
             </Card>
+          ) : null}
+
+          {meP ? (
+            <FadeIn delay={280}>
+              <DailyNotesCard people={profiles.filter((p) => !p.isMe)} hasMe />
+            </FadeIn>
           ) : null}
 
           <Text style={s.caveat}>For entertainment and reflection.</Text>

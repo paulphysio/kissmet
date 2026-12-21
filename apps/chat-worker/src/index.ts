@@ -11,15 +11,18 @@ import { z } from "zod";
 import { CheckBody, checkout, prices, CheckoutBody, payEnabled, renew, verify, VerifyBody, type PayEnv } from "./pay";
 import { Directory, MeetRequest } from "./meet";
 import { Room, RoomRequest } from "./rooms";
+import { PushRequest, Pushes, type PushEnv } from "./push";
+import { vapidPublic, type VapidJwk } from "./webpush";
 
-export { Directory, Room };
+export { Directory, Pushes, Room };
 
-interface Env extends PayEnv {
+interface Env extends PayEnv, PushEnv {
   ANTHROPIC_API_KEY: string;
   PER_IP?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
   ROOM_IP?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
   ROOMS?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
   MEET?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
+  PUSH?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
 }
 
 const tzOk = (tz: string) => {
@@ -71,8 +74,13 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (req.method === "GET" && url.pathname === "/") return json({
       ok: true, service: "kissmet-chat", rooms: Boolean(env.ROOMS), meet: Boolean(env.MEET && env.ROOMS), ask: Boolean(env.ANTHROPIC_API_KEY),
-      pay: payEnabled(env) ? await prices(env) : null,
+      pay: payEnabled(env) ? await prices(env) : null, push: Boolean(env.PUSH && env.VAPID_JWK),
     });
+    if (req.method === "GET" && url.pathname === "/push/key") {
+      if (!env.PUSH || !env.VAPID_JWK) return json({ error: "Notifications aren't switched on on this server." }, 503);
+      return json({ key: vapidPublic(JSON.parse(env.VAPID_JWK) as VapidJwk) });
+    }
+    if (req.method === "POST" && url.pathname === "/push") return push(req, env);
     if (req.method === "POST" && url.pathname === "/room") return room(req, env);
     if (req.method === "POST" && url.pathname === "/meet") return meet(req, env);
     if (req.method === "POST" && url.pathname.startsWith("/pay/")) return pay(req, env, url.pathname);
@@ -112,7 +120,32 @@ export default {
       return json({ error: "Something went wrong." }, 500);
     }
   },
+
+  /** Every 15 minutes: send the daily notifications that are due. */
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    if (!env.PUSH || !env.VAPID_JWK) return;
+    const stub = env.PUSH.get(env.PUSH.idFromName("main"));
+    const res = await stub.fetch(new Request("https://push/tick", { method: "POST" }));
+    const r = (await res.json().catch(() => null)) as { sent: number; removed: number; failed: number } | null;
+    if (r && (r.sent || r.failed || r.removed)) console.log("push tick", JSON.stringify(r));
+  },
 };
+
+async function push(req: Request, env: Env): Promise<Response> {
+  if (!env.PUSH || !env.VAPID_JWK) return json({ error: "Notifications aren't switched on on this server." }, 503);
+  const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+  if (env.ROOM_IP && !(await env.ROOM_IP.limit({ key: ip })).success) return json({ error: "Slow down a little." }, 429);
+  if (Number(req.headers.get("content-length") ?? 0) > 12000) return json({ error: "Too large." }, 413);
+  let raw: unknown;
+  try {
+    raw = await req.json();
+    const r = PushRequest.parse(raw);
+    if (r.op === "save") new Intl.DateTimeFormat("en-CA", { timeZone: r.tz });
+  } catch { return json({ error: "Bad request" }, 400); }
+  const stub = env.PUSH.get(env.PUSH.idFromName("main"));
+  const res = await stub.fetch(new Request("https://push/", { method: "POST", body: JSON.stringify(raw) }));
+  return new Response(res.body, { status: res.status, headers: { "content-type": "application/json", ...CORS } });
+}
 
 async function image(req: Request, env: Env, route: "/palm" | "/face"): Promise<Response> {
   if (Number(req.headers.get("content-length") ?? 0) > MAX_PALM_BASE64 + 2000) return json({ error: "That photo is too large." }, 413);

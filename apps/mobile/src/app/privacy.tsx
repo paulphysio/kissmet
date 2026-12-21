@@ -9,13 +9,14 @@ import { C, F, tint } from "@/lib/theme";
 const SECTIONS: [string, string[]][] = [
   ["What stays on your phone", [
     "Everyone you add, with their birth details, quiz, palm, face and tarot readings.",
-    "Your cycle tracker, daily-note settings and purchase passes.",
+    "Your cycle tracker, notification settings and purchase passes.",
     "“Delete all my data” on Your people removes all of it.",
   ]],
   ["What goes to the Kissmet server, and why", [
     "Ask about them: both people’s birth details and your question, to write the answer. Not stored.",
     "Photo palm or face reading: the one photo, read once and never stored.",
     "Private chats: your codename, two yes/no answers (18 or over, intimacy opt-in) and your messages. Messages delete themselves after 24 hours; either person can delete the whole chat for both.",
+    "Daily notifications on the web, only if you turn them on: the next two weeks of short messages (already written on your phone), your time zone, the hour you chose and your browser’s push address. No names or birth details. Turning them off deletes this; so does not opening Kissmet for 30 days. In the Android app, notifications are scheduled on the phone and nothing is sent.",
     "Meet, only if you join: your codename, gender, who you’d like to meet, short bio, city and birth details, to score matches. Others see your codename, age, city, sun sign, bio and score, never your birth details. “Leave Meet” deletes your profile. Reports you make are kept so we can review them.",
   ]],
   ["Payments", [
