@@ -3,7 +3,7 @@
 // into "they" for other people. Much of the wording is from Vipasana's design.
 import { ANIMALS, elementOf, signOf, SIGNS, type Element, type Profile, type BloodGroup } from "@kissmet/engine";
 import { MAJOR, type Card } from "./tarot";
-import { MARS_STYLE, VENUS_STYLE } from "./libido";
+import { bodyRead, MARS_STYLE, VENUS_STYLE } from "./libido";
 
 export type SystemKey = "west" | "num" | "bazi" | "tarot" | "palm" | "face" | "blood" | "love" | "intim" | "libido";
 export const SYSTEMS: [SystemKey, string][] = [
@@ -230,6 +230,7 @@ function intim(p: Profile): Row[] {
     { title: "What builds it", text: `It ${x[2]}.` },
     { title: "What shuts it down", text: `It ${x[3]}.` },
     { title: `Moon in ${p.bigThree.moon}`, text: `You need ${MOON_NEEDS[moon]} to feel safe enough to let go.` },
+    ...bodyRead(p.chart).slice(0, -1).map((r) => ({ title: `Where you love to be touched · ${r.title}`, text: r.text })),
     { title: "Consent", text: "A clear, freely given yes, every time, and you can change your mind at any point. That goes for both of you." },
   ];
 }

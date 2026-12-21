@@ -118,3 +118,45 @@ export function libidoMatch(A: { name: string; chart: Chart }, B: { name: string
     { title: "Something to say", text: "“I want you, I just need some warm-up first.” Or: “I'd love more of this. Can we plan a night this week?”" },
   ];
 }
+
+// ---- Where each sign loves to be touched ------------------------------------------
+// Traditional astrology gives each sign a part of the body (Aries the head down
+// to Pisces the feet). Sensual, never explicit; the Sun shows the classic spot
+// and Venus where pleasure lives.
+
+const SIGN_NAMES = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+export const BODY: [string, string][] = [
+  ["head and face", "Fingers through the hair, a slow scalp massage, kisses on the forehead and temples."],
+  ["neck and throat", "Slow kisses along the neck, and a low voice close to the ear."],
+  ["hands, arms and shoulders", "Holding hands, fingertips tracing the inner arm, a long shoulder rub."],
+  ["chest", "Being held close, chest to chest. Slow, protective touch that says “you're safe”."],
+  ["back and spine", "Long strokes down the spine and between the shoulder blades. Admiration, out loud, helps."],
+  ["stomach and waist", "Light touch across the stomach, hands around the waist. A tidy, calm room helps more than you'd think."],
+  ["lower back", "A hand resting on the small of the back, then a slow massage there."],
+  ["lower belly and the most private places", "Intensity builds slowly here: tease, wait, and let them set the pace."],
+  ["hips and thighs", "Hands on the hips while dancing, slow touch along the thighs."],
+  ["knees, and the backs of the knees", "Surprisingly sensitive. A light touch behind the knees, and patience."],
+  ["calves and ankles", "Tracing the calves and ankles, legs tangled together on the sofa. Surprise works."],
+  ["feet", "A warm, unhurried foot massage. Pure melting."],
+];
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Your own read: the Sun's spot and, if different, Venus's. */
+export function bodyRead(chart: Chart): Row[] {
+  const sun = SIGN_IDX(chart.lon.Sun ?? 0), venus = SIGN_IDX(chart.lon.Venus ?? 0);
+  const rows: Row[] = [{ title: `Sun in ${SIGN_NAMES[sun]}: ${BODY[sun][0]}`, text: BODY[sun][1] }];
+  if (venus !== sun) rows.push({ title: `Venus in ${SIGN_NAMES[venus]}: ${BODY[venus][0]}`, text: BODY[venus][1] });
+  rows.push({ title: "Before you try any of it", text: "This is astrology's old map of the body, not a rulebook. Everyone is different: ask, listen, and stop the moment it isn't a yes." });
+  return rows;
+}
+
+/** For a couple who both opted in: each person's spots. */
+export function bodyMatch(A: { name: string; chart: Chart }, B: { name: string; chart: Chart }): Row[] {
+  const one = (p: { name: string; chart: Chart }): Row => {
+    const sun = SIGN_IDX(p.chart.lon.Sun ?? 0), venus = SIGN_IDX(p.chart.lon.Venus ?? 0);
+    const text = `${cap(BODY[sun][0])} (Sun in ${SIGN_NAMES[sun]}). ${BODY[sun][1]}`
+      + (venus !== sun ? ` Also the ${BODY[venus][0]} (Venus in ${SIGN_NAMES[venus]}). ${BODY[venus][1]}` : "");
+    return { title: p.name, text };
+  };
+  return [one(A), one(B), { title: "Ask first", text: "Use this as a conversation starter, not a script. Ask each other what feels good." }];
+}

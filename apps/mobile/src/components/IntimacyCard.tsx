@@ -9,7 +9,7 @@ import { ChatLink } from "@/components/ChatLink";
 import { PressableScale } from "@/components/motion";
 import { findProfile } from "@/lib/beyond";
 import { intimacy } from "@/lib/intimacy";
-import { libidoMatch } from "@/lib/libido";
+import { bodyMatch, libidoMatch } from "@/lib/libido";
 import { useProfiles } from "@/lib/profiles";
 import { roomForProfile, roomState, ROOMS_ON, useRooms } from "@/lib/rooms";
 import { C, F, tint } from "@/lib/theme";
@@ -63,6 +63,13 @@ export function IntimacyCard({ c, b }: { c: Compatibility; b: Person }) {
       ))}
       <Text style={s.title}>Libido match</Text>
       {libidoMatch(c.A, c.B).map((x) => (
+        <View key={x.title} style={s.part}>
+          <Text style={s.label}>{x.title}</Text>
+          <Text style={s.body}>{x.text}</Text>
+        </View>
+      ))}
+      <Text style={s.title}>Where you each love to be touched</Text>
+      {bodyMatch(c.A, c.B).map((x) => (
         <View key={x.title} style={s.part}>
           <Text style={s.label}>{x.title}</Text>
           <Text style={s.body}>{x.text}</Text>
