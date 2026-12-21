@@ -118,3 +118,28 @@ export function bestDates(A: Chart, B: Chart, year: number, month: number, tz: s
   }
   return out.sort((a, b) => b.score - a.score).slice(0, count).sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/**
+ * How kind the Moon is to a chart at each local hour of a day: positive is easy,
+ * negative is tense. Wider orbs than `hits` so most hours get a real number.
+ */
+export function moonHours(natal: Chart, date: string, tz: string, from = 7, to = 23): { hour: number; score: number }[] {
+  const [y, m, d] = date.split("-").map(Number);
+  const out: { hour: number; score: number }[] = [];
+  for (let h = from; h <= to; h++) {
+    const moon = positionsAt(localInstant(y, m, d, h, tz)).Moon;
+    let s = 0;
+    for (const np of ["Sun", "Moon", "Venus", "Mercury"] as Planet[]) {
+      const nl = natal.lon[np];
+      if (nl === undefined) continue;
+      let sep = Math.abs(norm360(moon - nl));
+      if (sep > 180) sep = 360 - sep;
+      for (const a of ASPECTS) {
+        const close = 1 - Math.abs(sep - a.angle) / 10;
+        if (close > 0) s += (a.name === "conjunction" ? conjTone("Moon", np) : a.tone) * close;
+      }
+    }
+    out.push({ hour: h, score: +s.toFixed(3) });
+  }
+  return out;
+}

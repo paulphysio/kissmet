@@ -1,6 +1,6 @@
-// The Today screen: the Moon right now, your numerology day, and one blunt
-// task per saved person, from their real chart and today's sky. No AI.
-import { compatibility, dailyFacts, norm360, positionsAt, type DailyFacts, type Person } from "@kissmet/engine";
+// The Today screen: the Moon right now, your numerology day and a daily
+// fortune cookie, from your real chart and today's sky. No AI.
+import { buildChart, dailyFacts, moonHours, norm360, positionsAt, resolveBirth, SIGNS, type DailyFacts, type Person } from "@kissmet/engine";
 
 // ---- The Moon -------------------------------------------------------------------
 
@@ -63,53 +63,91 @@ export function personalDay(birthDate: string, today: string): { year: number; d
   return { year, day, text: PERSONAL_DAY[day] };
 }
 
-// ---- Tasks ----------------------------------------------------------------------------
+// ---- Fortune cookie ------------------------------------------------------------------
 
-const BY_MOOD: Record<DailyFacts["mood"], (b: string, when: string) => string> = {
-  open: (b, when) => `Text ${b} today. They're open. Best window: ${when}.`,
-  slow: (b) => `${b} is slow to reply today. Send one short message and don't double-text.`,
-  touchy: (b) => `Nothing heavy with ${b} today. They're touchy. Keep it light or wait until tomorrow.`,
-  "low-energy": (b) => `${b} is running low. Don't read a slow reply as a no, and don't push plans.`,
-  intense: (b) => `${b} feels everything strongly today. Good for a real talk, bad for teasing.`,
-  steady: (b, when) => `A steady day for ${b}. Suggest a time and a place. Best window: ${when}.`,
+// Traditional colours for each sign, with a swatch for the screen.
+const SIGN_COLOUR: [string, string][] = [
+  ["Red", "#d6453d"], ["Emerald green", "#2e9e6a"], ["Yellow", "#e8c547"], ["Silver", "#c4c9cf"],
+  ["Gold", "#d4a53c"], ["Navy blue", "#2c4a7a"], ["Pastel pink", "#f2b6c6"], ["Deep maroon", "#7a1f35"],
+  ["Purple", "#7d4fb0"], ["Dark brown", "#5c4030"], ["Electric blue", "#2f7de1"], ["Sea green", "#3fa89a"],
+];
+
+// Fire and air help each other; so do earth and water.
+// Sign index % 4: 0 fire, 1 earth, 2 air, 3 water.
+function sameSide(a: number, b: number) { const g = (x: number) => (x % 4 === 0 || x % 4 === 2 ? 0 : 1); return g(a) === g(b); }
+
+const TIP: Record<DailyFacts["mood"], string> = {
+  open: "You're magnetic today. Send the text you've been drafting.",
+  slow: "Replies come slowly today, yours included. Don't read anything into silence.",
+  touchy: "You're quicker to snap today. Sleep on anything you'd say in anger.",
+  "low-energy": "Low battery today. A cosy plan beats a big night out.",
+  intense: "Feelings run deep today. Good for a real talk, not for testing anyone.",
+  steady: "",
 };
 
-const BY_FIT = (b: string, overall: number) =>
-  overall >= 70 ? `Your charts line up, so you can be direct.`
-    : overall >= 50 ? `Go slow: one low-pressure meet before anything bigger.`
-      : `Your charts clash. Don't chase ${b}. If they message first, keep it light.`;
+// Calm days get a tip from your numerology day instead.
+const STEADY_TIP: Record<number, string> = {
+  1: "Make the first move. Today rewards whoever goes first.",
+  2: "On a date today, listen more than you talk. They'll notice.",
+  3: "Flirt out loud. A compliment lands better than a hint.",
+  4: "Plan a proper date: a time, a place, a booking.",
+  5: "Say yes to a last-minute plan. Spontaneity suits today.",
+  6: "Cook, call or check in. Small care goes a long way today.",
+  7: "Keep it low-key. A walk beats a crowded bar.",
+  8: "Be clear about what you want. Mixed signals cost you today.",
+  9: "Let an old crush go. It makes room for someone new.",
+};
 
-export interface Task { name: string; text: string; score: number }
-
-/** One task per person, best matches first. `people` excludes you. */
-export function dailyTasks(me: Person, people: Person[], today: string, tz: string): Task[] {
-  const out: Task[] = [];
-  for (const them of people) {
-    try {
-      const c = compatibility(me, them);
-      const f = dailyFacts(c.B.chart, today, tz);
-      out.push({ name: them.name, score: c.overall, text: `${BY_MOOD[f.mood](them.name, f.talkWindow.label)} ${BY_FIT(them.name, c.overall)}` });
-    } catch { /* a bad saved date shouldn't break the screen */ }
-  }
-  return out.sort((x, y) => y.score - x.score);
+// Planetary hours: the first hour after sunrise (taken as 6am) belongs to the
+// day's ruler, then the planets follow in Chaldean order.
+const CHALDEAN = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"] as const;
+const DAY_RULER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"] as const; // Sunday first
+function hourRuler(date: string, hour: number): (typeof CHALDEAN)[number] {
+  const [y, m, d] = date.split("-").map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const start = CHALDEAN.indexOf(DAY_RULER[dow]);
+  return CHALDEAN[(start + hour - 6 + 70) % 7];
 }
 
-// ---- Check a crush --------------------------------------------------------------------
+const hourLabel = (h: number) => { const f = (x: number) => (x % 24 === 0 ? "12am" : x % 24 === 12 ? "12pm" : x % 24 > 12 ? `${(x % 24) - 12}pm` : `${x % 24}am`); return `${f(h)}–${f(h + 1)}`; };
 
-export interface Crush { score: number; verdict: string; line: string }
+export interface Fortune {
+  fortune: string;
+  luckyColour: { name: string; hex: string };
+  unluckyColour: { name: string; hex: string };
+  luckyTime: string;
+  unluckyTime: string;
+  /** The planet ruling each hour, e.g. "Venus". */
+  luckyPlanet: string;
+  unluckyPlanet: string;
+  tip: string;
+}
 
-/** Two birthdays only: no time, no place. Noon in the given time zone. */
-export function checkCrush(mine: string, theirs: string, tz: string): Crush {
-  const c = compatibility(
-    { name: "You", birth: { date: mine, tz } },
-    { name: "Them", birth: { date: theirs, tz } },
-  );
-  const s = c.overall;
+/** Today's fortune cookie for one person, from their chart and today's sky. */
+export function fortuneCookie(me: Person, birthDate: string, today: string, tz: string): Fortune {
+  const chart = buildChart(resolveBirth(me.birth));
+  const f = dailyFacts(chart, today, tz);
+  const sun = Math.floor(norm360(chart.lon.Sun ?? 0) / 30);
+  const moon = SIGNS.indexOf(f.moonSign as (typeof SIGNS)[number]);
+  // Today's Moon colour if its element gets on with your Sun, otherwise your own.
+  const lucky = moon >= 0 && sameSide(sun, moon) ? moon : sun;
+  const unlucky = (lucky + 3) % 12; // the sign square to it: a clashing element
+  // Lucky: the Venus or Jupiter hour the Moon likes most. Unlucky: the Saturn or
+  // Mars hour it likes least. Between 8am and 11pm.
+  const hours = moonHours(chart, today, tz, 8, 22).map((h) => ({ ...h, planet: hourRuler(today, h.hour) }));
+  const pick = (ps: string[], better: (x: number, y: number) => boolean) =>
+    hours.filter((h) => ps.includes(h.planet)).reduce((p, h) => (better(h.score, p.score) ? h : p));
+  const best = pick(["Venus", "Jupiter"], (x, y) => x > y);
+  const worst = pick(["Saturn", "Mars"], (x, y) => x < y);
+  const pd = personalDay(birthDate, today);
   return {
-    score: s,
-    verdict: s >= 75 ? "Lucky charm" : s >= 55 ? "Mixed fortune" : "Not a lucky charm",
-    line: s >= 75 ? "Rare. Peace and spark in the same person."
-      : s >= 55 ? "Real chemistry. Keep your eyes open."
-        : "Hard mode. Your charts aren't speaking the same language.",
+    fortune: pd.text,
+    luckyColour: { name: SIGN_COLOUR[lucky][0], hex: SIGN_COLOUR[lucky][1] },
+    unluckyColour: { name: SIGN_COLOUR[unlucky][0], hex: SIGN_COLOUR[unlucky][1] },
+    luckyTime: hourLabel(best.hour),
+    unluckyTime: hourLabel(worst.hour),
+    luckyPlanet: best.planet,
+    unluckyPlanet: worst.planet,
+    tip: f.mood === "steady" ? STEADY_TIP[pd.day] : TIP[f.mood],
   };
 }

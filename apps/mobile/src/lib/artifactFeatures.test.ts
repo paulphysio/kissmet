@@ -2,7 +2,7 @@
 // advice, libido, real-life scenarios and the per-system pages.
 import { describe, expect, it } from "vitest";
 import { compatibility, profile, type Person } from "@kissmet/engine";
-import { checkCrush, dailyTasks, moonNow, personalDay } from "./today";
+import { fortuneCookie, moonNow, personalDay } from "./today";
 import { bottomLine, flags, impress, luckyCharm } from "./advice";
 import { libidoMatch, libidoRead, libidoScore } from "./libido";
 import { scenarios } from "./scenarios";
@@ -29,19 +29,26 @@ describe("today", () => {
     expect(d.text.length).toBeGreaterThan(10);
   });
 
-  it("gives one named task per person, best match first", () => {
-    const third: Person = { name: "Ash", birth: { date: "1990-03-03", tz: "Europe/London" } };
-    const t = dailyTasks(a, [b, third], "2026-12-19", "Asia/Kolkata");
-    expect(t).toHaveLength(2);
-    expect(t[0].score).toBeGreaterThanOrEqual(t[1].score);
-    for (const x of t) expect(x.text).toContain(x.name);
+  it("bakes a daily fortune cookie from the chart", () => {
+    const f = fortuneCookie(a, a.birth.date, "2026-12-21", "Asia/Kolkata");
+    expect(f.fortune).toBe(personalDay(a.birth.date, "2026-12-21").text);
+    expect(f.luckyColour.name).not.toBe(f.unluckyColour.name);
+    expect(f.luckyTime).not.toBe(f.unluckyTime);
+    expect(f.luckyTime).toMatch(/^\d+(am|pm)–\d+(am|pm)$/);
+    expect(f.tip.length).toBeGreaterThan(20);
+    // Same person, same day: same cookie. Another day can differ.
+    expect(fortuneCookie(a, a.birth.date, "2026-12-21", "Asia/Kolkata")).toEqual(f);
   });
 
-  it("checks a crush from two birthdays alone", () => {
-    const r = checkCrush("1987-08-19", "1997-11-02", "UTC");
-    expect(r.score).toBeGreaterThanOrEqual(0);
-    expect(r.score).toBeLessThanOrEqual(100);
-    expect(["Lucky charm", "Mixed fortune", "Not a lucky charm"]).toContain(r.verdict);
+  it("gives everyone a cookie across a whole month", () => {
+    for (let d = 1; d <= 31; d++) {
+      const day = `2027-01-${String(d).padStart(2, "0")}`;
+      for (const p of [a, b]) {
+        const f = fortuneCookie(p, p.birth.date, day, "Asia/Kolkata");
+        expect(f.luckyTime).not.toBe(f.unluckyTime);
+        expect(f.luckyColour.hex).toMatch(/^#[0-9a-f]{6}$/);
+      }
+    }
   });
 });
 
