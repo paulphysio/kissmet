@@ -5,7 +5,7 @@ import { Animated, Easing, Keyboard, ScrollView, StyleSheet, Text, View } from "
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { emptyPerson, PersonForm, personValid, type PersonDraft } from "@/components/PersonForm";
-import { FadeIn, PressableScale, Starfield, thud, useReducedMotion, SoundToggle, Shine } from "@/components/motion";
+import { FadeIn, PressableScale, Breathe, Starfield, thud, useReducedMotion, SoundToggle, Shine } from "@/components/motion";
 import { Orbit } from "@/components/Orbit";
 import { Divider, Inlay } from "@/components/Ornament";
 import { setPair, takeJump, toPerson } from "@/lib/pair";
@@ -97,7 +97,7 @@ export default function Home() {
           <Slide key="intro" dir={dir}>
             <SoundToggle style={s.introSound} />
             <View style={s.hero}>
-              <FadeIn delay={100}><Orbit size={210} /></FadeIn>
+              <FadeIn delay={100}><Breathe period={7000} grow={0.04} tilt={4}><Orbit size={210} /></Breathe></FadeIn>
               <FadeIn delay={300}><Text style={s.brand}>Kissmet</Text></FadeIn>
               <FadeIn delay={380}><Divider style={{ width: 180 }} /></FadeIn>
               <FadeIn delay={450}>

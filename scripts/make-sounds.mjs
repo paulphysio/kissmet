@@ -89,3 +89,90 @@ const fadeOut = (x, sec) => { const n = Math.round(sec * SR); for (let i = 0; i 
   }
   wav("flip", fadeOut(x, 0.05));
 }
+
+const noise = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 * 2 - 1; };
+
+// whoosh: moving between pages, a soft airy swell, darker than the card swish.
+{
+  const x = len(0.42);
+  const rnd = noise(11);
+  let lp = 0, lp2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const t = i / x.length;
+    const env = Math.sin(Math.PI * t) ** 3;
+    const a = 0.03 + 0.12 * Math.sin(Math.PI * t);
+    lp += a * (rnd() - lp); lp2 += a * (lp - lp2);
+    x[i] = lp2 * env;
+  }
+  wav("whoosh", fadeOut(x, 0.06));
+}
+
+// crack: a fortune cookie snapping, a few dry crisp clicks, then a little bell.
+{
+  const x = len(1.1);
+  const rnd = noise(23);
+  [0, 0.018, 0.041, 0.07].forEach((at, k) => {
+    const s0 = Math.round(at * SR);
+    let hp = 0, prev = 0;
+    for (let i = s0; i < Math.min(x.length, s0 + Math.round(0.03 * SR)); i++) {
+      const t = (i - s0) / SR;
+      const n = rnd();
+      hp = 0.7 * (hp + n - prev); prev = n; // brighten: crumbs, not thunder
+      x[i] += hp * Math.exp(-t / (0.004 + k * 0.001)) * (1 - k * 0.18);
+    }
+  });
+  bell(x, 0.12, 1318.5, 0.18, 0.6);
+  wav("crack", fadeOut(room(x, 0.15), 0.2));
+}
+
+// sparkle: a quick glittery run of tiny high bells for reveals.
+{
+  const x = len(1.4);
+  const notes = [1760, 2217.46, 2637.02, 3520, 2959.96, 4186.01];
+  notes.forEach((f, i) => bell(x, i * 0.055 + (i % 2) * 0.012, f, 0.35 - i * 0.03, 0.35));
+  wav("sparkle", fadeOut(room(x, 0.4), 0.4));
+}
+
+// pop: picking an answer or a chip, a soft round bubble that bends upwards.
+{
+  const x = len(0.12);
+  let ph = 0;
+  for (let i = 0; i < x.length; i++) {
+    const t = i / SR;
+    ph += TAU * (420 + 900 * Math.min(1, t / 0.05)) / SR;
+    x[i] = Math.sin(ph) * Math.exp(-t / 0.03) * Math.min(1, t / 0.002);
+  }
+  wav("pop", fadeOut(x, 0.02));
+}
+
+// heart: the match score landing, two warm low beats like a heartbeat.
+{
+  const x = len(0.9);
+  for (const [at, amp] of [[0, 1], [0.2, 0.7]]) {
+    const s0 = Math.round(at * SR);
+    for (let i = s0; i < x.length; i++) {
+      const t = (i - s0) / SR;
+      const f = 62 + 40 * Math.exp(-t / 0.03);
+      x[i] += amp * Math.sin(TAU * f * t) * Math.exp(-t / 0.09) * Math.min(1, t / 0.004)
+        + amp * 0.25 * Math.sin(TAU * f * 2 * t) * Math.exp(-t / 0.05);
+    }
+  }
+  bell(x, 0.05, 659.25, 0.12, 0.8); // a faint shimmer on top so phones can hear it
+  wav("heart", fadeOut(x, 0.2));
+}
+
+// message: a new chat message, two gentle bells going up a fourth.
+{
+  const x = len(0.8);
+  bell(x, 0, 987.77, 0.6, 0.35);
+  bell(x, 0.09, 1318.51, 0.5, 0.45);
+  wav("message", fadeOut(room(x, 0.2), 0.2));
+}
+
+// oops: something went wrong, two soft notes going down. Never harsh.
+{
+  const x = len(0.8);
+  bell(x, 0, 523.25, 0.6, 0.4);
+  bell(x, 0.13, 392, 0.55, 0.5);
+  wav("oops", fadeOut(room(x, 0.15), 0.2));
+}

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { router } from "expo-router";
-import { PressableScale } from "@/components/motion";
+import { oops, PressableScale } from "@/components/motion";
 import { findProfile } from "@/lib/beyond";
 import { getMeProfile, useProfiles } from "@/lib/profiles";
 import { createRoom, roomForProfile, ROOMS_ON, RoomError, useRooms } from "@/lib/rooms";
@@ -30,6 +30,7 @@ export function ChatLink({ name, date, style }: { name: string; date: string; st
       const r = await createRoom({ myName: me.draft.name, myBirthDate: me.draft.date, profileId: them.id, partner: them.draft.name });
       router.push({ pathname: "/chat", params: { room: r.room } });
     } catch (e) {
+      oops();
       setErr(e instanceof RoomError ? e.message : "Couldn't start the chat.");
     } finally { setBusy(false); }
   };

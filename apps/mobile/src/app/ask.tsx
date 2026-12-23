@@ -83,7 +83,7 @@ export default function Ask() {
   const left = Math.max(0, FREE_PER_DAY - used);
 
   const push = (m: Omit<Msg, "id">) => setMsgs((xs) => [...xs, { ...m, id: nextId.current++ }]);
-  const reply = (a: Answer) => { sfx("select"); push({ from: "reader", answer: a }); };
+  const reply = (a: Answer) => { sfx("message"); push({ from: "reader", answer: a }); };
 
   const quick = (id: QuestionId, text: string) => {
     if (typing) return;

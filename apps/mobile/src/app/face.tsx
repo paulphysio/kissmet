@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success, tap, thud, useReducedMotion } from "@/components/motion";
+import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, pop, success, thud, useReducedMotion } from "@/components/motion";
 import { Divider, Inlay, Rosette } from "@/components/Ornament";
 import { FaceDiagram } from "@/components/FaceDiagram";
 import { CHAT_URL, ChatError, FREE_PER_DAY, readFacePhoto, usedToday } from "@/lib/chat";
@@ -61,7 +61,7 @@ export default function Face() {
   };
 
   const pick = (value: string) => {
-    tap();
+    pop();
     const q = FACE_QUESTIONS[step];
     const next = { ...answers, [q.key]: value };
     setAnswers(next);

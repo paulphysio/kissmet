@@ -245,7 +245,7 @@ function Deck({ shuffling, onDone }: { shuffling: boolean; onDone: () => void })
       ])));
     const anim = Animated.sequence([pass(1), pass(-1), pass(1)]);
     const ticks = [0, 520, 1040].map((ms) => setTimeout(() => sfx("flip"), ms));
-    anim.start(({ finished }) => { if (finished) onDone(); });
+    anim.start(({ finished }) => { if (finished) { sfx("sparkle"); onDone(); } });
     return () => { anim.stop(); ticks.forEach(clearTimeout); };
   }, [shuffling, reduced, vals, onDone]);
 

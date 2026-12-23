@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success, thud } from "@/components/motion";
+import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, oops, success, thud } from "@/components/motion";
 import { Inlay } from "@/components/Ornament";
 import { confirmDelete } from "@/lib/confirm";
 import { clearCycle, cycleInfo, logStart, PHASE, removeStart, useCycle } from "@/lib/cycle";
@@ -22,7 +22,7 @@ export default function Cycle() {
 
   const addPast = () => {
     const d = past.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d)) || d > today) { setErr("Use a past date like 2026-11-20."); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d)) || d > today) { oops(); setErr("Use a past date like 2026-11-20."); return; }
     logStart(d); setPast(""); setErr(""); success();
   };
 

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FadeIn, PressableScale, Starfield, success, tap, useReducedMotion, SoundToggle } from "@/components/motion";
+import { FadeIn, PressableScale, Starfield, pop, success, useReducedMotion, SoundToggle } from "@/components/motion";
 import { Inlay, Rosette } from "@/components/Ornament";
 import { getProfile, saveQuiz, useProfiles } from "@/lib/profiles";
 import { DREAM_STEP, many, QUESTIONS, type QuizAnswers } from "@/lib/witch";
@@ -63,7 +63,7 @@ export default function Quiz() {
   };
 
   const pick = (value: string) => {
-    tap();
+    pop();
     if (!multi) {
       const next = { ...answers, [q.key]: value } as Partial4;
       setAnswers(next);

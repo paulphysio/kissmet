@@ -2,7 +2,8 @@
 // match, the more the circles overlap. The score counts up where they meet.
 import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import { CountUp, useReducedMotion } from "@/components/motion";
+import { Burst, CountUp, useReducedMotion } from "@/components/motion";
+import { sfx } from "@/lib/sound";
 import { C, F, tint } from "@/lib/theme";
 
 const R = 78;
@@ -11,6 +12,7 @@ export function MergingCircles({ a, b, score }: { a: string; b: string; score: n
   const [t] = useState(() => new Animated.Value(0));
   const [breathe] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
+  const [burst, setBurst] = useState(0);
 
   useEffect(() => {
     Animated.timing(t, { toValue: 1, duration: reduced ? 1 : 1300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -20,7 +22,10 @@ export function MergingCircles({ a, b, score }: { a: string; b: string; score: n
       Animated.timing(breathe, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
     const id = setTimeout(() => loop.start(), 1300);
-    return () => { clearTimeout(id); loop.stop(); };
+    // A heartbeat as the circles meet, then sparks when the score lands.
+    const beat = setTimeout(() => sfx("heart"), 900);
+    const land = setTimeout(() => { setBurst((b) => b + 1); if (score >= 60) sfx("sparkle"); }, 1900);
+    return () => { clearTimeout(id); clearTimeout(beat); clearTimeout(land); loop.stop(); };
   }, [t, breathe, score, reduced]);
 
   // Overlap grows with the score: 10% of a diameter at 0, 70% at 100.
@@ -40,6 +45,7 @@ export function MergingCircles({ a, b, score }: { a: string; b: string; score: n
       <Animated.View style={[s.circle, s.b, { transform: [{ translateX: right }, { scale }] }]}>
         <Text style={[s.name, { marginLeft: overlap / 2 }]} numberOfLines={1}>{b}</Text>
       </Animated.View>
+      <Burst play={burst} />
       <Animated.View style={[s.score, { opacity: fade, transform: [{ scale: pop }] }]} pointerEvents="none">
         <CountUp to={score} delay={700} duration={1200} style={s.num} />
       </Animated.View>

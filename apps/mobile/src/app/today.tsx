@@ -7,7 +7,8 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, MoonDisc, u } from "@/components/Ui";
 import { DailyNotesCard } from "@/components/DailyNotesCard";
-import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success } from "@/components/motion";
+import { Breathe, Burst, FadeIn, PressableScale, Shine, SoundToggle, sparkle, Starfield, Wiggle } from "@/components/motion";
+import { sfx } from "@/lib/sound";
 import { Inlay } from "@/components/Ornament";
 import { cycleInfo, PHASE, useCycle } from "@/lib/cycle";
 import { toPerson } from "@/lib/pair";
@@ -36,7 +37,9 @@ export default function Today() {
   const pd = meP ? personalDay(meP.draft.date, today) : null;
   const cyc = meP ? cycleInfo(starts, today) : null;
   const [open, setOpen] = useState(false);
-  const crack = () => { success(); setOpen(true); };
+  const [burst, setBurst] = useState(0);
+  // Snap, then glitter as the slip comes out.
+  const crack = () => { sfx("crack"); setBurst((b) => b + 1); setOpen(true); setTimeout(sparkle, 260); };
 
   return (
     <View style={s.root}>
@@ -59,7 +62,7 @@ export default function Today() {
 
           <Card delay={80}>
             <View style={s.moonRow}>
-              <MoonDisc angle={moon.angle} size={68} />
+              <Breathe period={8000} grow={0.05} tilt={0}><MoonDisc angle={moon.angle} size={68} /></Breathe>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.moonName}>{moon.phase}</Text>
                 <Text style={u.small}>{moon.lit}% lit, {moon.waxing ? "growing" : "shrinking"}</Text>
@@ -72,26 +75,27 @@ export default function Today() {
             <Card title="Fortune cookie" delay={160}>
               {!open ? (
                 <PressableScale onPress={crack} style={s.cookieShut} accessibilityLabel="Crack open today's fortune cookie">
-                  <Text style={s.cookieEmoji}>🥠</Text>
+                  <Wiggle><Text style={s.cookieEmoji}>🥠</Text></Wiggle>
                   <Text style={s.cookieHint}>Tap to crack it open</Text>
                 </PressableScale>
               ) : (
-                <FadeIn>
+                <FadeIn from={-10}>
                   <View style={{ gap: 14 }}>
                     <View style={s.slip}>
+                      <Burst play={burst} />
                       <Text style={s.slipText}>“{cookie.fortune}”</Text>
                       {pd ? <Text style={s.slipNote}>Personal day {pd.day} · personal year {pd.year}</Text> : null}
                     </View>
                     <View style={s.grid}>
-                      <Luck label="Lucky colour" value={cookie.luckyColour.name} swatch={cookie.luckyColour.hex} good />
-                      <Luck label="Lucky time" value={cookie.luckyTime} note={`${cookie.luckyPlanet} hour`} good />
-                      <Luck label="Unlucky colour" value={cookie.unluckyColour.name} swatch={cookie.unluckyColour.hex} />
-                      <Luck label="Unlucky time" value={cookie.unluckyTime} note={`${cookie.unluckyPlanet} hour`} />
+                      <Luck delay={250} label="Lucky colour" value={cookie.luckyColour.name} swatch={cookie.luckyColour.hex} good />
+                      <Luck delay={330} label="Lucky time" value={cookie.luckyTime} note={`${cookie.luckyPlanet} hour`} good />
+                      <Luck delay={410} label="Unlucky colour" value={cookie.unluckyColour.name} swatch={cookie.unluckyColour.hex} />
+                      <Luck delay={490} label="Unlucky time" value={cookie.unluckyTime} note={`${cookie.unluckyPlanet} hour`} />
                     </View>
-                    <View style={s.tip}>
+                    <FadeIn delay={600}><View style={s.tip}>
                       <Text style={u.label}>Dating tip for today</Text>
                       <Text style={s.tipText}>{cookie.tip}</Text>
-                    </View>
+                    </View></FadeIn>
                   </View>
                 </FadeIn>
               )}
@@ -125,8 +129,9 @@ export default function Today() {
   );
 }
 
-function Luck({ label, value, swatch, note, good }: { label: string; value: string; swatch?: string; note?: string; good?: boolean }) {
+function Luck({ label, value, swatch, note, good, delay = 0 }: { label: string; value: string; swatch?: string; note?: string; good?: boolean; delay?: number }) {
   return (
+    <FadeIn delay={delay} from={10} style={s.luckBox}>
     <View style={[s.luck, { borderColor: good ? tint(C.gold, 0.5) : tint(C.warn, 0.45) }]}>
       <Text style={[s.luckLabel, { color: good ? C.gold : C.warn }]}>{label}</Text>
       <View style={s.luckRow}>
@@ -135,6 +140,7 @@ function Luck({ label, value, swatch, note, good }: { label: string; value: stri
       </View>
       {note ? <Text style={u.small}>{note}</Text> : null}
     </View>
+    </FadeIn>
   );
 }
 
@@ -156,7 +162,8 @@ const s = StyleSheet.create({
   slipText: { color: "#3a2e1c", fontSize: 19, lineHeight: 26, fontFamily: F.serif, textAlign: "center" },
   slipNote: { color: "#7a6a4f", fontSize: 12, textAlign: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  luck: { flexBasis: "47%", flexGrow: 1, minWidth: 0, borderWidth: 1, borderRadius: 12, padding: 12, gap: 6 },
+  luckBox: { flexBasis: "47%", flexGrow: 1, minWidth: 0 },
+  luck: { flexGrow: 1, borderWidth: 1, borderRadius: 12, padding: 12, gap: 6 },
   luckLabel: { fontSize: 11, fontFamily: F.display, letterSpacing: 1, textTransform: "uppercase" },
   luckRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: tint(C.ink, 0.3) },

@@ -1,5 +1,5 @@
-// Web version of the sound layer (sound.ts is used on phones): soft tap, flip
-// and chime effects only, no background music. Browsers block audio until the
+// Web version of the sound layer (sound.ts is used on phones): soft taps,
+// bells, swishes and a heartbeat, no background music. Browsers block audio until the
 // first tap, and Safari on iPhone ignores volume on <audio>, so this plays
 // through Web Audio instead: it unlocks on the first tap or key and keeps the
 // soft volumes.
@@ -12,10 +12,20 @@ const SOURCES = {
   select: require("../../assets/sounds/select.wav"),
   chime: require("../../assets/sounds/chime.wav"),
   flip: require("../../assets/sounds/flip.wav"),
+  whoosh: require("../../assets/sounds/whoosh.wav"),
+  crack: require("../../assets/sounds/crack.wav"),
+  sparkle: require("../../assets/sounds/sparkle.wav"),
+  pop: require("../../assets/sounds/pop.wav"),
+  heart: require("../../assets/sounds/heart.wav"),
+  message: require("../../assets/sounds/message.wav"),
+  oops: require("../../assets/sounds/oops.wav"),
 } as const;
 export type Sfx = keyof typeof SOURCES;
 
-const VOLUME: Record<Sfx, number> = { tap: 0.18, select: 0.35, chime: 0.45, flip: 0.4 };
+const VOLUME: Record<Sfx, number> = {
+  tap: 0.18, select: 0.35, chime: 0.45, flip: 0.4, whoosh: 0.22, crack: 0.5,
+  sparkle: 0.3, pop: 0.25, heart: 0.55, message: 0.35, oops: 0.3,
+};
 const KEY = "kissmet.sound.v1";
 
 let on = true;

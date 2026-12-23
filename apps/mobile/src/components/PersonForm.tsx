@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { type City, label } from "@/lib/cities";
 import { prefetchCities } from "@/lib/citiesData";
 import { awaitCity } from "@/lib/cityPick";
-import { PressableScale, tap } from "@/components/motion";
+import { pop, PressableScale } from "@/components/motion";
 import { C, F, tint } from "@/lib/theme";
 
 export type Blood = "A" | "B" | "AB" | "O";
@@ -121,7 +121,7 @@ export function PersonForm({ value, onChange, showErrors, namePlaceholder }: {
           return (
             <Pressable
               key={b}
-              onPress={() => { tap(); set({ blood: on ? null : b }); }}
+              onPress={() => { pop(); set({ blood: on ? null : b }); }}
               style={[s.chip, on && s.chipOn]}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}

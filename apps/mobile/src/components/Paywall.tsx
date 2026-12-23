@@ -2,7 +2,7 @@
 // match isn't unlocked yet.
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { PressableScale, Shine } from "@/components/motion";
+import { oops, PressableScale, Shine } from "@/components/motion";
 import { keepPairForCheckout } from "@/lib/pair";
 import { PayError, priceText, startCheckout, type ServerInfo } from "@/lib/premium";
 import { C, F, tint } from "@/lib/theme";
@@ -14,7 +14,7 @@ export function Paywall({ what, pair, info, names }: { what: string; pair: strin
     if (busy) return;
     setBusy(plan); setErr("");
     try { await keepPairForCheckout(); await startCheckout(plan, plan === "report" ? pair : undefined); }
-    catch (e) { setErr(e instanceof PayError ? e.message : "Couldn't open checkout."); setBusy(null); }
+    catch (e) { oops(); setErr(e instanceof PayError ? e.message : "Couldn't open checkout."); setBusy(null); }
   };
   const pay = info?.pay;
   return (

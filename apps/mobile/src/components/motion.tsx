@@ -33,6 +33,15 @@ export function afterPaint(fn: () => void, delay = 0): () => void {
 export const tap = () => { sfx("tap"); Haptics.selectionAsync().catch(() => {}); };
 export const thud = () => { sfx("select"); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
 export const success = () => { sfx("chime"); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); };
+/** Picking an answer, a chip or a toggle: a soft pop. */
+export const pop = () => { sfx("pop"); Haptics.selectionAsync().catch(() => {}); };
+/** Something went wrong: two gentle notes going down. */
+export const oops = () => { sfx("oops"); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); };
+/** A big reveal: glitter on top of the chime. */
+export const sparkle = () => { sfx("sparkle"); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); };
+
+// The same easing as the Kissmet design file: quick start, long soft landing.
+const SOFT = Easing.bezier(0.2, 0.8, 0.2, 1);
 
 /** Fades and rises its children in, after `delay` ms. */
 export function FadeIn({ delay = 0, from = 16, children, style }: {
@@ -42,12 +51,13 @@ export function FadeIn({ delay = 0, from = 16, children, style }: {
   const reduced = useReducedMotion();
   useEffect(() => {
     Animated.timing(v, {
-      toValue: 1, duration: reduced ? 1 : 520, delay: reduced ? 0 : delay,
-      easing: Easing.out(Easing.cubic), useNativeDriver: true,
+      toValue: 1, duration: reduced ? 1 : 640, delay: reduced ? 0 : delay,
+      easing: SOFT, useNativeDriver: true,
     }).start();
   }, [v, delay, reduced]);
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] });
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY }] }]}>{children}</Animated.View>;
+  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] });
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY }, { scale }] }]}>{children}</Animated.View>;
 }
 
 /** A button that sinks slightly when pressed, with a haptic tick. */
@@ -66,7 +76,7 @@ export function PressableScale({ onPress, children, style, disabled, selected, h
       aria-selected={selected}
       onPressIn={() => to(0.96)}
       onPressOut={() => to(1)}
-      onPress={() => { if (haptic) tap(); onPress(); }}
+      onPress={() => { if (haptic) (selected === undefined ? tap : pop)(); onPress(); }}
     >
       <Animated.View style={[style, { transform: [{ scale }] }, disabled && { opacity: 0.5 }]}>{children}</Animated.View>
     </Pressable>
@@ -175,6 +185,7 @@ export function Starfield({ count = 46 }: { count?: number }) {
           <Star key={i} x={s.fx * width} y={s.fy * height} size={s.size} delay={s.delay} period={s.period} />
         ),
       )}
+      {reduced ? null : <ShootingStar width={width} height={height} seed={count} />}
     </View>
   );
 }
@@ -213,6 +224,8 @@ export function SoundToggle({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 const sk = StyleSheet.create({
+  center: { alignItems: "center", justifyContent: "center" },
+  streak: { position: "absolute", width: 70, height: 1.5, borderRadius: 1, backgroundColor: "rgba(255,248,225,0.85)" },
   glint: { position: "absolute", top: -30, bottom: -30, width: 34, backgroundColor: "rgba(255,248,225,0.35)" },
   note: { color: C.gold, fontSize: 20, fontFamily: F.display },
   noteOff: { color: C.mute, opacity: 0.6 },
@@ -221,3 +234,118 @@ const sk = StyleSheet.create({
   track: { height: 8, borderRadius: 4, backgroundColor: C.bg, overflow: "hidden" },
   fill: { height: 8, width: "100%", borderRadius: 4 },
 });
+
+/** A slow breath: grows a little and tilts, like the logo in the design file. */
+export function Breathe({ children, period = 6000, grow = 0.06, tilt = 5, style }: {
+  children: ReactNode; period?: number; grow?: number; tilt?: number; style?: StyleProp<ViewStyle>;
+}) {
+  const [v] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [v, period, reduced]);
+  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + grow] });
+  const rotate = v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${tilt}deg`] });
+  return <Animated.View style={[style, { transform: [{ scale }, { rotate }] }]}>{children}</Animated.View>;
+}
+
+/** A little shake every few seconds, to say "tap me". */
+export function Wiggle({ children, every = 2600, style }: { children: ReactNode; every?: number; style?: StyleProp<ViewStyle> }) {
+  const [v] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    const step = (to: number, d = 90) => Animated.timing(v, { toValue: to, duration: d, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([Animated.delay(every), step(-1), step(1), step(-0.6), step(0.6), step(0, 120)]));
+    loop.start();
+    return () => loop.stop();
+  }, [v, every, reduced]);
+  const rotate = v.interpolate({ inputRange: [-1, 1], outputRange: ["-9deg", "9deg"] });
+  const scale = v.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.05, 1, 1.05] });
+  return <Animated.View style={[style, { transform: [{ rotate }, { scale }] }]}>{children}</Animated.View>;
+}
+
+const BURST = Array.from({ length: 16 }, (_, i) => {
+  const r = seeded(31 + i);
+  return { angle: (i / 16) * Math.PI * 2 + r() * 0.3, dist: 46 + r() * 50, size: 3 + Math.round(r() * 4), gold: i % 3 !== 0 };
+});
+
+/**
+ * Gold and rose sparks that fly out from the middle of the parent and fade.
+ * Bump `play` (1, 2, 3...) to fire it; 0 shows nothing.
+ */
+export function Burst({ play }: { play: number }) {
+  const [v] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (!play || reduced) return;
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 950, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [v, play, reduced]);
+  if (!play || reduced) return null;
+  const opacity = v.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 0.8, 0] });
+  return (
+    <View style={[StyleSheet.absoluteFill, sk.center]} pointerEvents="none">
+      {BURST.map((p, i) => {
+        const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(p.angle) * p.dist] });
+        const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(p.angle) * p.dist + 14] });
+        const scale = v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.3, 1.2, 0.5] });
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              position: "absolute", width: p.size, height: p.size, borderRadius: p.size,
+              backgroundColor: p.gold ? C.gold : C.rose, opacity, transform: [{ translateX }, { translateY }, { scale }],
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/** Every so often a star streaks across the sky. */
+function ShootingStar({ width, height, seed }: { width: number; height: number; seed: number }) {
+  const [v] = useState(() => new Animated.Value(0));
+  const [path, setPath] = useState({ x: 0, y: 0 });
+  useEffect(() => {
+    const r = seeded(seed);
+    let timer: ReturnType<typeof setTimeout>;
+    let live = true;
+    const go = () => {
+      timer = setTimeout(() => {
+        if (!live) return;
+        setPath({ x: width * (0.2 + r() * 0.7), y: height * (0.05 + r() * 0.35) });
+        v.setValue(0);
+        Animated.timing(v, { toValue: 1, duration: 900, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => go());
+      }, 6000 + r() * 9000);
+    };
+    go();
+    return () => { live = false; clearTimeout(timer); };
+  }, [v, width, height, seed]);
+  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [0, -150] });
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, 80] });
+  const opacity = v.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 0.9, 0.6, 0] });
+  return (
+    <Animated.View
+      style={[sk.streak, { left: path.x, top: path.y, opacity, transform: [{ translateX }, { translateY }, { rotate: "-28deg" }] }]}
+    />
+  );
+}
+
+/** A screen arriving: rises and fades in. Used for page changes on the web, where the stack has no animation. */
+export function ScreenIn({ children }: { children: ReactNode }) {
+  const [v] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: reduced ? 1 : 420, easing: SOFT, useNativeDriver: true }).start();
+  }, [v, reduced]);
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] });
+  return <Animated.View style={{ flex: 1, opacity: v, transform: [{ translateY }] }}>{children}</Animated.View>;
+}

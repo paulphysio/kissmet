@@ -6,7 +6,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, Text, Te
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
-import { FadeIn, PressableScale, SoundToggle, Starfield, success, tap, thud } from "@/components/motion";
+import { FadeIn, PressableScale, SoundToggle, Starfield, oops, success, tap, thud } from "@/components/motion";
+import { sfx } from "@/lib/sound";
 import { Inlay } from "@/components/Ornament";
 import { confirmDelete } from "@/lib/confirm";
 import { useProfiles } from "@/lib/profiles";
@@ -41,6 +42,7 @@ export default function Chat() {
       setMsgs((old) => {
         const seen = new Set(old.map((m) => m.id));
         const cut = Date.now() - v.expiresAfterMs;
+        if (old.length && v.messages.some((m) => !m.mine && !seen.has(m.id))) sfx("message");
         return [...old, ...v.messages.filter((m) => !seen.has(m.id))].filter((m) => m.at > cut);
       });
     }
@@ -76,7 +78,7 @@ export default function Chat() {
       setInput("");
       tap();
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
-    } catch (e) { setErr(e instanceof RoomError ? e.message : "Couldn't send."); }
+    } catch (e) { oops(); setErr(e instanceof RoomError ? e.message : "Couldn't send."); }
     setBusy(false);
   };
 
@@ -94,7 +96,7 @@ export default function Chat() {
   const toggleIntimacy = async () => {
     if (!view || busy) return;
     setBusy(true);
-    try { merge(await setOptIn(room, !view.me.optIn)); success(); } catch (e) { setErr(e instanceof RoomError ? e.message : "Couldn't save that."); }
+    try { merge(await setOptIn(room, !view.me.optIn)); success(); } catch (e) { oops(); setErr(e instanceof RoomError ? e.message : "Couldn't save that."); }
     setBusy(false);
   };
 
@@ -104,7 +106,7 @@ export default function Chat() {
     "Delete chat",
     async () => {
       thud();
-      try { await leaveRoom(room); router.back(); } catch (e) { setErr(e instanceof RoomError ? e.message : "Couldn't delete it. Try again."); }
+      try { await leaveRoom(room); router.back(); } catch (e) { oops(); setErr(e instanceof RoomError ? e.message : "Couldn't delete it. Try again."); }
     },
   );
 

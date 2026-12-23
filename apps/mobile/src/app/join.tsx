@@ -4,7 +4,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FadeIn, PressableScale, Shine, Starfield, success } from "@/components/motion";
+import { FadeIn, PressableScale, oops, Shine, Starfield, success } from "@/components/motion";
 import { Inlay } from "@/components/Ornament";
 import { useProfiles } from "@/lib/profiles";
 import { joinRoom, parseInvite, ROOMS_ON, RoomError } from "@/lib/rooms";
@@ -28,6 +28,7 @@ export default function Join() {
       success();
       router.replace({ pathname: "/chat", params: { room: r.room } });
     } catch (e) {
+      oops();
       setErr(e instanceof RoomError ? e.message : "Couldn't join. Try again.");
       setBusy(false);
     }

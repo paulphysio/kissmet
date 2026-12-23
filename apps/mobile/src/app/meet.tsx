@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FadeIn, PressableScale, Shine, SkeletonCard, SoundToggle, Starfield, success, thud } from "@/components/motion";
+import { FadeIn, PressableScale, Shine, SkeletonCard, SoundToggle, Starfield, oops, success, thud } from "@/components/motion";
 import { Inlay } from "@/components/Ornament";
 import { confirmDelete } from "@/lib/confirm";
 import {
@@ -98,7 +98,7 @@ function JoinForm({ onDone, editing }: { onDone: () => void; editing: boolean })
     if (!gender || !seeking.length || !agree || busy) return;
     setBusy(true); setErr("");
     try { await joinMeet(me.draft, { gender, seeking, bio }); success(); onDone(); }
-    catch (e) { setErr(errText(e)); }
+    catch (e) { oops(); setErr(errText(e)); }
     setBusy(false);
   };
 
@@ -166,7 +166,7 @@ function Browse({ onEdit, myName, myDate }: { onEdit: () => void; myName: string
   }, [apply]);
 
   const act = async (f: () => Promise<unknown>, after?: () => void) => {
-    try { await f(); after?.(); await refresh(); } catch (e) { setErr(errText(e)); }
+    try { await f(); after?.(); await refresh(); } catch (e) { oops(); setErr(errText(e)); }
   };
   const leave = () => confirmDelete("Leave Meet?", "Your Meet profile and birth details are deleted from the server. Your chats stay until you delete them.", "Leave",
     () => act(async () => { thud(); await leaveMeet(); }));

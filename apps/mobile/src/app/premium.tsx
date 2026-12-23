@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FadeIn, PressableScale, Shine, SoundToggle, Starfield, success } from "@/components/motion";
+import { FadeIn, PressableScale, Shine, SoundToggle, oops, Starfield, success } from "@/components/motion";
 import { Inlay } from "@/components/Ornament";
 import { restorePairAfterCheckout } from "@/lib/pair";
 import { finishCheckout, PayError, priceText, startCheckout, useAccess } from "@/lib/premium";
@@ -27,14 +27,14 @@ export default function Premium() {
     let live = true;
     finishCheckout(params.session_id)
       .then(async (p) => { const had = await restorePairAfterCheckout(); if (!live) return; setBackToReport(had); success(); setState("done"); setMsg(p.plan === "premium" ? "Premium is on. Thank you!" : "That match is unlocked. Thank you!"); })
-      .catch((e) => { if (!live) return; setState("error"); setMsg(e instanceof PayError ? e.message : "Couldn't confirm the payment."); });
+      .catch((e) => { if (!live) return; oops(); setState("error"); setMsg(e instanceof PayError ? e.message : "Couldn't confirm the payment."); });
     return () => { live = false; };
   }, [params.session_id]);
 
   const buy = async () => {
     if (busy) return;
     setBusy(true); setMsg("");
-    try { await startCheckout("premium"); } catch (e) { setMsg(e instanceof PayError ? e.message : "Couldn't open checkout."); setBusy(false); }
+    try { await startCheckout("premium"); } catch (e) { oops(); setMsg(e instanceof PayError ? e.message : "Couldn't open checkout."); setBusy(false); }
   };
   const pay = access.info?.pay;
 
