@@ -7,13 +7,43 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "android": {
-      "adaptiveIcon": { "backgroundColor": "#0a0a0a", "foregroundImage": "./assets/icon.png" },
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0a0a",
+        "foregroundImage": "./assets/icon.png"
+      },
       "package": "app.aether.cosmic"
     },
-    "web": { "favicon": "./assets/favicon.png", "output": "single", "bundler": "metro" },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
     "scheme": "aether",
-    "plugins": [["expo-router", { "asyncRoutes": { "web": false } }], "expo-status-bar", "expo-font"],
-    "experiments": { "typedRoutes": true },
-    "owner": "physionerdy"
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false
+          }
+        }
+      ],
+      "expo-status-bar",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "physionerdy",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": false
+        }
+      },
+      "eas": {
+        "projectId": "1f71c32c-2066-40b2-8bea-9799efb51032"
+      }
+    }
   }
 }
