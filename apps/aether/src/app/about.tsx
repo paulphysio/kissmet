@@ -1,0 +1,26 @@
+// About, privacy and how the readings are made.
+import { Text } from "react-native";
+import { router } from "expo-router";
+import { Button, Card, H1, Page, u } from "@/components/ui";
+import { clearAll } from "@/lib/store";
+
+export default function About() {
+  return (
+    <Page title="About">
+      <H1>How Aether works</H1>
+      <Card title="Privacy">
+        <Text style={u.body}>Your birth details and projects stay on this device. Aether has no account, no server and no tracking. Clearing your data below removes everything.</Text>
+      </Card>
+      <Card title="Where the readings come from">
+        <Text style={u.body}>Planet positions are calculated from real astronomy for your birth moment and for every day ahead. Numerology uses the Pythagorean system: your birth date and, if you give it, your full birth name. The same details always give the same reading.</Text>
+        <Text style={u.body}>Lucky days weigh transits to your chart (and your project’s founding chart), Mercury, Venus and Mars retrogrades, the Moon’s phase and sign, the weekday’s planet and your personal day number.</Text>
+        <Text style={u.body}>The life course uses the four numerology pinnacles and the exact dates of Jupiter and Saturn returns, Saturn squares and oppositions, the Uranus, Neptune and Pluto cycles and your nodal returns.</Text>
+      </Card>
+      <Card title="Please read">
+        <Text style={u.body}>Aether is for reflection and timing. It is not financial, medical or legal advice. Never invest money you can’t afford to lose because of a reading, and see a doctor for anything about your health.</Text>
+        <Text style={u.small}>Places from GeoNames (CC BY 4.0). Planet maths by astronomy-engine (MIT).</Text>
+      </Card>
+      <Button ghost onPress={() => { clearAll(); router.replace("/"); }} label="Delete all my data">Delete all my data</Button>
+    </Page>
+  );
+}

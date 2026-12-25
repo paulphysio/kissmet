@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Aether",
+    "slug": "aether",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "adaptiveIcon": { "backgroundColor": "#0a0a0a", "foregroundImage": "./assets/icon.png" },
+      "package": "app.aether.cosmic"
+    },
+    "web": { "favicon": "./assets/favicon.png", "output": "single", "bundler": "metro" },
+    "scheme": "aether",
+    "plugins": [["expo-router", { "asyncRoutes": { "web": false } }], "expo-status-bar", "expo-font"],
+    "experiments": { "typedRoutes": true },
+    "owner": "physionerdy"
+  }
+}
