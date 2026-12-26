@@ -37,6 +37,7 @@ export default function Home() {
         </FadeIn>
       ) : null}
 
+      <Tile delay={300} tag="New · Free" title="Your 2027 card" text="A line for your year and your sign's stock basket, on a card to share." onPress={() => router.push("/card")} />
       <Tile delay={320} tag="01 · Higher self" title="Your soul's direction" text="North Node, Sun, Moon, Saturn and Jupiter, with your life path and name numbers." onPress={() => router.push(me ? "/higher" : "/me")} />
       <Tile delay={380} tag="02 · Lucky days" title="When to launch & invest" text="For founders, projects and investors: the best and worst days ahead, for your chart and your project's." onPress={() => router.push(me ? "/lucky" : "/me")} />
       <Tile delay={440} tag="03 · Life course" title="Childhood to old age" text="Money, love, family, luck, milestones, health, loss and business, stage by stage." onPress={() => router.push(me ? "/life" : "/me")} />

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildChart, resolveBirth } from "@kissmet/engine";
+import { buildChart, resolveBirth, SIGNS as ALL_SIGNS } from "@kissmet/engine";
+import { SIGN_CARD, yearCard, wrap as wrapText } from "./card2027";
 import { letterValue, nameNumbers, pinnacles, personalYear, universalDay, NUM } from "./numbers";
 import { crossings, isRetrograde, lonOf } from "./sky";
 import { higherSelf } from "./higher";
@@ -121,5 +122,29 @@ describe("life course", () => {
     const lc = lifeCourse(vip, "2026-12-25", markers);
     const all = lc.stages.flatMap((s) => s.areas.map((a) => a.text)).join(" ").toLowerCase();
     expect(all).not.toMatch(/\b(you will die|death|cancer|disease|illness)\b/);
+  });
+});
+
+
+describe("2027 card", () => {
+  it("has a full card for every sign, with three distinct tickers", () => {
+    for (const s of ALL_SIGNS) {
+      const c = SIGN_CARD[s];
+      expect(c.title && c.line && c.basket).toBeTruthy();
+      expect(new Set(c.tickers).size).toBe(3);
+    }
+  });
+  it("adds the 2027 personal year only when the birthday is known", () => {
+    expect(yearCard("Leo").number).toBeUndefined();
+    // 8 + 19 + 2027 → 8 + 1 + 2 = 11 → 2
+    expect(yearCard("Leo", "Vip", "1987-08-19").number).toBe(2);
+  });
+  it("never puts a birth date on the card", () => {
+    expect(JSON.stringify(yearCard("Leo", "Vip", "1987-08-19"))).not.toContain("1987");
+  });
+  it("wraps and caps lines", () => {
+    const lines = wrapText("one two three four five six", 9, (s) => s.length, 2);
+    expect(lines).toHaveLength(2);
+    expect(lines[1].endsWith("…")).toBe(true);
   });
 });
