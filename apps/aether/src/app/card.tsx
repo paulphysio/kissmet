@@ -1,12 +1,13 @@
 // The free 2027 New Year card. Pick a sign (or we use yours), see the card,
-// share it. No money and no sign-up: it's the Jan 1 waitlist hook.
+// share it, and (once Supabase is set up) join the waitlist for stock pulls.
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { SIGNS, signOf, type Sign } from "@kissmet/engine";
 import { Button, Chip, FadeIn, H1, Page, Tag, u } from "@/components/ui";
 import { yearCard, YEAR } from "@/lib/card2027";
 import { useCardImage, type ShareResult } from "@/lib/cardImage";
 import { chartOf, useStore } from "@/lib/store";
+import { joinWaitlist, waitlistOn, type JoinResult } from "@/lib/waitlist";
 import { C } from "@/lib/theme";
 
 const NOTE: Record<ShareResult, string> = {
@@ -67,11 +68,54 @@ export default function Card() {
           The basket is flavour for the coming stock pulls, not a tip. Not financial advice.
         </Text>
       </FadeIn>
+
+      {waitlistOn ? <Waitlist sign={sign} /> : null}
     </Page>
   );
 }
 
+const JOIN: Record<JoinResult, string> = {
+  joined: "You’re on the list. We’ll email you once, when pulls open.",
+  already: "You’re already on the list.",
+  invalid: "That email doesn’t look right.",
+  failed: "Couldn’t add you just now. Try again in a moment.",
+};
+
+/** Email sign-up for the stock pulls. Only the email and sign are stored. */
+function Waitlist({ sign }: { sign: Sign }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<JoinResult | null>(null);
+  const done = res === "joined" || res === "already";
+  const join = async () => {
+    if (busy) return;
+    setBusy(true);
+    setRes(await joinWaitlist(email, sign));
+    setBusy(false);
+  };
+  return (
+    <FadeIn delay={360}>
+      <View style={[u.card, { gap: 10 }]}>
+        <Text style={u.cardTitle}>Stock pulls are coming</Text>
+        <Text style={u.small}>Red-envelope packs with a surprise stock inside, picked from your sign’s basket. Join the waitlist to hear first.</Text>
+        {done ? null : (
+          <TextInput
+            value={email} onChangeText={(t) => { setEmail(t); setRes(null); }} onSubmitEditing={join}
+            placeholder="you@email.com" placeholderTextColor={C.faint} style={s.input}
+            keyboardType="email-address" autoCapitalize="none" autoComplete="email" inputMode="email"
+            accessibilityLabel="Your email"
+          />
+        )}
+        {done ? null : <Button onPress={join} disabled={busy || !email.trim()}>{busy ? "Adding you…" : "Join the waitlist"}</Button>}
+        {res ? <Text style={s.note}>{JOIN[res]}</Text> : null}
+        <Text style={[u.small, { fontSize: 12 }]}>We keep only your email and sign, use it only to tell you about launch, and never share it.</Text>
+      </View>
+    </FadeIn>
+  );
+}
+
 const s = StyleSheet.create({
+  input: { borderColor: C.edge, borderWidth: 1, color: C.ink, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   preview: { alignSelf: "center" },
   note: { color: C.ink, fontSize: 14, textAlign: "center" },
