@@ -9,7 +9,8 @@ export default function About() {
     <Page title="About">
       <H1>How Aether works</H1>
       <Card title="Privacy">
-        <Text style={u.body}>Your birth details and projects stay on this device. Aether has no account, no server and no tracking. Clearing your data below removes everything.</Text>
+        <Text style={u.body}>Your birth details and projects stay on this device. Aether has no account and no tracking. Clearing your data below removes everything on this device.</Text>
+        <Text style={u.body}>The one exception is the stock pulls waitlist on the 2027 card: if you join, your email and sign are stored with our database provider, Supabase, only to tell you when pulls open. We never share it. To be removed, contact us and we’ll delete it.</Text>
       </Card>
       <Card title="Where the readings come from">
         <Text style={u.body}>Planet positions are calculated from real astronomy for your birth moment and for every day ahead. Numerology uses the Pythagorean system: your birth date and, if you give it, your full birth name. The same details always give the same reading.</Text>
