@@ -13,4 +13,7 @@ alter table public.waitlist enable row level security;
 drop policy if exists "anyone can join" on public.waitlist;
 create policy "anyone can join" on public.waitlist
   for insert to anon with check (true);
+-- Newer projects don't grant table access to the public key by default.
+-- Allow adding rows only (no reading, changing or deleting).
+grant insert on table public.waitlist to anon;
 -- No select, update or delete policies: the public key can't read or change rows.
