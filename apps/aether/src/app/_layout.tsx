@@ -2,10 +2,11 @@ import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { loadStore } from "@/lib/store";
+import { loadPulls } from "@/lib/pulls";
 import { C } from "@/lib/theme";
 
 export default function Layout() {
-  useEffect(() => { loadStore(); }, []);
+  useEffect(() => { loadStore(); loadPulls(); }, []);
   return (
     <>
       <StatusBar style="light" />

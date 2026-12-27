@@ -18,3 +18,16 @@ export function tint(hex: string, a: number) {
 
 /** Small capitals labels, like the deck's section tags. */
 export const label = { fontSize: 11, letterSpacing: 2.2, fontWeight: "700" as const, textTransform: "uppercase" as const };
+
+/** Web3 accents for the stock-pack screens: Solana violet and green, Tết red and gold. */
+export const W = {
+  violet: "#9945FF",
+  green: "#14F195",
+  gold: "#F5C451",
+  red: "#D7263D",
+  redDeep: "#9C1328",
+  flap: "#B81D33",
+  glass: "#12101A",
+  glassEdge: "#3B2F55",
+  down: "#FF7A85",
+};
