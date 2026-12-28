@@ -1,16 +1,17 @@
 // One pull, start to finish: pay on devnet (or practice, or open a gift),
 // wait for confirmation, rip the envelope, reveal the stocks.
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Linking, Platform, Share, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Animated, Easing, Linking, Platform, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { SIGNS, type Sign } from "@kissmet/engine";
 import { FadeIn, Page, useReducedMotion, u } from "@/components/ui";
 import { Cta, Envelope, Ghost, MONO, p, RarityTag } from "@/components/packs";
 import { cashOutValue, drawExact, drawPull, RARITY_COLOR, seedFrom, TIERS, type Pull, type Tier } from "@/lib/gacha";
-import { addPull, findPull, setStatus, usePulls, type PullMode, type SavedPull } from "@/lib/pulls";
+import { addPull, findPull, setPayout, setStatus, usePulls, type PullMode, type SavedPull } from "@/lib/pulls";
+import { claimTokens, payoutOn, tokenAmount } from "@/lib/payout";
 import { sha256, utf8 } from "@/lib/sha256";
-import { b58decode, checkPayment, confirm, explorerTx, LAMPORTS_PER_USD, pay, short } from "@/lib/solana";
+import { b58decode, checkPayment, confirm, explorerTx, isAddress, LAMPORTS_PER_USD, pay, short } from "@/lib/solana";
 import { account, refreshBalance, useWallet } from "@/lib/wallet";
 import { C, W } from "@/lib/theme";
 
@@ -169,6 +170,8 @@ function Reveal({ saved, onAgain }: { saved: SavedPull; onAgain?: () => void }) 
   const color = RARITY_COLOR[pull.rarity];
   const gain = Math.round((pull.total / cur.tier - 1) * 100);
   const cashed = cur.status === "cashed";
+  // Paid pulls become real devnet test tokens, so there is nothing to "cash out" in the app.
+  const tokenized = payoutOn && Boolean(cur.sig);
   const share = async () => {
     const msg = `I pulled ${pull.items.map((i) => i.ticker).join(" + ")} ($${pull.total.toFixed(2)}, ${pull.rarity}) from a ${cur.sign} lì xì pack on Aether. physionerdy-aether.expo.app`;
     if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.share) { try { await navigator.share({ text: msg }); } catch { /* cancelled */ } return; }
@@ -207,11 +210,16 @@ function Reveal({ saved, onAgain }: { saved: SavedPull; onAgain?: () => void }) 
       </FadeIn>
 
       <FadeIn delay={200} style={{ gap: 10 }}>
-        {cashed ? (
+        {tokenized ? (
+          <>
+            <Tokens cur={cur} />
+            <Ghost style={{ borderColor: W.red, backgroundColor: "#2A0D14" }} textStyle={{ color: "#FFD9DE" }} onPress={() => router.push("/gift")}>Gift a lì xì</Ghost>
+          </>
+        ) : cashed ? (
           <Text style={[u.body, { textAlign: "center", color: W.green }]}>Cashed out ${cashOutValue(pull.total).toFixed(2)} in test USDC.</Text>
         ) : (
           <>
-            <Cta onPress={() => {}} color={C.ink} label="Kept in your wallet">Kept in your wallet ✓</Cta>
+            <Cta onPress={() => {}} color={C.ink} label={cur.sig ? "Kept" : "Kept, practice"}>{cur.sig ? "Kept ✓" : "Kept ✓ (practice)"}</Cta>
             <View style={s.two}>
               <Ghost style={{ flex: 1 }} onPress={() => setStatus(cur.id, "cashed")}>{`Cash out · $${cashOutValue(pull.total).toFixed(2)}`}</Ghost>
               <Ghost style={{ flex: 1, borderColor: W.red, backgroundColor: "#2A0D14" }} textStyle={{ color: "#FFD9DE" }} onPress={() => router.push("/gift")}>Gift a lì xì</Ghost>
@@ -226,8 +234,85 @@ function Reveal({ saved, onAgain }: { saved: SavedPull; onAgain?: () => void }) 
           <Text style={s.link} onPress={() => router.push({ pathname: "/verify", params: { id: cur.id } })} accessibilityRole="link">Verify this pull</Text>
           {cur.sig ? <Text style={s.link} onPress={() => Linking.openURL(explorerTx(cur.sig!))} accessibilityRole="link">See it on Explorer ↗</Text> : null}
         </View>
-        <Text style={[p.faint, { textAlign: "center" }]}>Devnet demo: stocks are test balances in this app. Cash out has a 1% fee; keeping is free.</Text>
+        <Text style={[p.faint, { textAlign: "center" }]}>{tokenized ? "Devnet demo: these are free test tokens with no value, not real shares." : "Devnet demo: stocks are test balances in this app. Cash out has a 1% fee; keeping is free."}</Text>
       </FadeIn>
+    </View>
+  );
+}
+
+/** The pull's test tokens: sent to the payer's wallet automatically, or claimed to any wallet for a gift. */
+function Tokens({ cur }: { cur: SavedPull }) {
+  const wal = useWallet();
+  const gift = cur.mode === "gift";
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [addr, setAddr] = useState("");
+  const tried = useRef(false);
+  const done = cur.payout?.state === "done";
+  const run = useCallback(async (to?: string) => {
+    tried.current = true;
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await claimTokens(cur.sig!, to, (x) => setPayout(cur.id, { state: "sending", to: x.to, sig: x.payoutSig, tokens: x.tokens }));
+      setPayout(cur.id, { state: "done", to: r.to, sig: r.payoutSig, tokens: r.tokens });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn’t send the tokens.");
+    } finally {
+      setBusy(false);
+    }
+  }, [cur.id, cur.sig]);
+  useEffect(() => {
+    if (tried.current || done) return;
+    // A pack goes to whoever paid; a gift that was already on its way picks up where it left off.
+    if (!gift || cur.payout) {
+      tried.current = true;
+      const again = cur.payout?.to;
+      Promise.resolve().then(() => run(again));
+    }
+  }, [gift, done, cur.payout, run]);
+
+  const to = addr.trim() || wal.address || "";
+  if (done) {
+    return (
+      <View style={[p.glassCard, s.tokens]} accessibilityLiveRegion="polite">
+        <Text style={[p.tag, { color: W.green }]}>IN YOUR WALLET ✓</Text>
+        {cur.payout!.tokens.map((t) => (
+          <View key={t.mint} style={s.tokRow}>
+            <Text style={s.tokSym}>{t.decimals === 0 ? `✦ ${t.symbol}` : t.symbol}</Text>
+            <Text style={[s.tokAmt, MONO]}>{t.decimals === 0 ? "badge" : tokenAmount(t)}</Text>
+          </View>
+        ))}
+        <Text style={p.small}>Devnet test tokens sent to {short(cur.payout!.to)}. Open your wallet on devnet to see them.</Text>
+        <Text style={s.link} onPress={() => Linking.openURL(explorerTx(cur.payout!.sig))} accessibilityRole="link">See the payout on Explorer ↗</Text>
+      </View>
+    );
+  }
+  if (busy) {
+    return (
+      <View style={[p.glassCard, s.tokens]} accessibilityLiveRegion="polite">
+        <Text style={[p.tag, { color: W.gold }]}>SENDING…</Text>
+        <Text style={u.body}>Sending your test stocks to {cur.payout?.to ? short(cur.payout.to) : gift ? short(to) : "your wallet"}. Usually under 20 seconds.</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={[p.glassCard, s.tokens]}>
+      {gift && !cur.payout ? (
+        <>
+          <Text style={[p.tag, { color: W.green }]}>CLAIM YOUR STOCKS</Text>
+          <Text style={u.body}>Get these as test tokens in a Solana wallet (devnet). Whoever claims first gets them.</Text>
+          <TextInput value={addr} onChangeText={setAddr} placeholder={wal.address ?? "Your Solana wallet address"} placeholderTextColor={C.faint} style={s.input} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Wallet address to receive the gift" maxLength={50} />
+          <Cta onPress={() => run(to)} disabled={!isAddress(to)} color={W.green}>{wal.address && !addr.trim() ? "Send to my connected wallet" : "Send to this wallet"}</Cta>
+        </>
+      ) : null}
+      {err ? (
+        <>
+          <Text style={[u.body, { color: W.down }]} accessibilityLiveRegion="polite">{err}</Text>
+          {!gift || cur.payout ? <Ghost onPress={() => run(cur.payout?.to)}>Try again</Ghost> : null}
+        </>
+      ) : null}
     </View>
   );
 }
@@ -254,4 +339,9 @@ const s = StyleSheet.create({
   two: { flexDirection: "row", gap: 10 },
   links: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
   link: { color: W.green, fontSize: 13, textDecorationLine: "underline" },
+  tokens: { gap: 8 },
+  tokRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  tokSym: { color: C.ink, fontSize: 16, fontWeight: "800" },
+  tokAmt: { color: C.ink, fontSize: 15 },
+  input: { borderColor: C.edge, borderWidth: 1, borderRadius: 12, backgroundColor: "#0A0910", color: C.ink, fontSize: 14, paddingHorizontal: 12, paddingVertical: 12 },
 });

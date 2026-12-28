@@ -1,0 +1,29 @@
+# Aether payout server: sends devnet TEST stock tokens after a devnet pack payment. Free plan.
+name = "aether-payout"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Where pack payments go (must match EXPO_PUBLIC_AETHER_TREASURY in the app).
+TREASURY = "BRqjQxuZ4pB61AZUvYp1PMb9eW97ZAvwSY1dRNHygSZZ"
+# The server's own key: mint authority for the test tokens, and pays the payout fees.
+# It never receives pack money. Keep a little devnet SOL in it.
+MINTER = "HyAsJhtJ36AxifVrjoPUNCPZKTH8GugWdc4mvDGqibQ1"
+RPC = "https://api.devnet.solana.com"
+# MINTER_SECRET is a secret: set it with `wrangler secret put MINTER_SECRET`, never here.
+
+# At most 10 claims a minute from one address.
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "2001"
+simple = { limit = 10, period = 60 }
+
+# Every claim, so a payment is only ever paid out once. SQLite-backed, free plan OK.
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ledger"]

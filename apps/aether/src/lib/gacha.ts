@@ -110,3 +110,18 @@ export const RARITY_COLOR: Record<Rarity, string> = {
   Epic: "#b26bff",
   Legend: "#f5c451",
 };
+
+/** Every stock any sign's pool can draw. */
+export const ALL_TICKERS = [...new Set(Object.values(SIGN_CARD).flatMap((c) => [...c.tickers, ...CORE]))].map((t) => `${t}x`).sort();
+
+/** Demo share prices (USD), fixed so test-token amounts are stable. Not live market data. */
+export const DEMO_PRICE: Record<string, number> = {
+  AAPLx: 250, ABNBx: 140, AMDx: 160, AMZNx: 220, BKNGx: 5000, "BRK.Bx": 480, COINx: 300, COSTx: 950,
+  CRWDx: 400, DISx: 115, GLDx: 270, GOOGLx: 190, HDx: 400, JNJx: 160, JPMx: 250, KOx: 70,
+  LULUx: 330, METAx: 640, MSFTx: 440, MSTRx: 350, NFLXx: 950, NKEx: 75, NVDAx: 137.3, ORCLx: 180,
+  PGx: 170, PLTRx: 75, QQQx: 520, RBLXx: 60, RKLBx: 25, SBUXx: 100, SPOTx: 600, SPYx: 728,
+  TSLAx: 411, UBERx: 75, Vx: 340, XOMx: 115,
+};
+
+/** Token amount (6 decimals) for a dollar value of a stock, at the demo price. */
+export const tokenAmount = (ticker: string, usd: number) => Math.max(1, Math.round((usd / (DEMO_PRICE[ticker] ?? 100)) * 1e6));

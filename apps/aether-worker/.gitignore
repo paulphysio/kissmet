@@ -1,0 +1,6 @@
+# The devnet treasury key never goes in git.
+.secrets/
+.wrangler/
+.dev.vars
+dist/
+node_modules/

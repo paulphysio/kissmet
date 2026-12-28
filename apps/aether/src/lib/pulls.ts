@@ -1,9 +1,10 @@
-// Your pulls, saved on this device. In the devnet demo, "keep" and "cash out"
-// are tracked here; on mainnet they'd be real xStocks moves in your wallet.
+// Your pulls, saved on this device. Paid pulls also get real devnet test tokens in your wallet
+// (see payout.ts); practice pulls and "cash out" are tracked here only.
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Sign } from "@kissmet/engine";
 import type { Pull, Tier } from "./gacha";
+import type { Token } from "./payout";
 
 export type PullMode = "paid" | "practice" | "gift";
 export interface SavedPull {
@@ -23,6 +24,8 @@ export interface SavedPull {
   /** For gifts: who sent it and their note. */
   from?: string;
   note?: string;
+  /** Test tokens sent to a wallet by the payout server. */
+  payout?: { state: "sending" | "done"; to: string; sig: string; tokens: Token[] };
 }
 
 const KEY = "aether.pulls.v1";
@@ -63,6 +66,12 @@ export function addPull(p: SavedPull) {
 
 export function setStatus(id: string, status: SavedPull["status"]) {
   list = list.map((p) => (p.id === id ? { ...p, status } : p));
+  emit();
+  save();
+}
+
+export function setPayout(id: string, payout: SavedPull["payout"]) {
+  list = list.map((p) => (p.id === id ? { ...p, payout } : p));
   emit();
   save();
 }

@@ -41,8 +41,8 @@ Lì xì stock packs for the hackathon demo: `/packs`, `/pull`, `/gift`, `/open`,
 - **Fair draw:** seed = SHA-256(signature ‖ `aether:<sign>:<tier>`); `src/lib/gacha.ts` turns the seed into a pull. Same odds for every sign, about 85% average payout. `/verify` re-draws a pull and re-reads its payment from devnet.
 - **Gifts:** the sender pays with memo `aether:gift:<sign>:<tier>:<sealed|exact>:<code>`; the link carries the signature, and the recipient's app checks the payment on chain before the rip.
 - **Practice pulls** need no wallet and are drawn on the device.
-- Stocks are test balances on the device for now. Sending real test tokens needs a server that holds the treasury key.
+- **Test tokens:** after a paid reveal, the app asks the payout server (`apps/aether-worker`) to send the pull to the wallet as devnet Token-2022 tokens (`NVDAx` etc., plus a soulbound tarot badge). The server re-checks the payment and re-draws the pull itself. Gift recipients paste or connect a wallet to claim. Practice pulls stay on the device.
 
-Settings (in `apps/aether/.env`, not committed): `EXPO_PUBLIC_AETHER_TREASURY` (devnet address that receives payments), optional `EXPO_PUBLIC_SOLANA_RPC`.
+Settings (in `apps/aether/.env`, not committed): `EXPO_PUBLIC_AETHER_TREASURY` (devnet address that receives payments), `EXPO_PUBLIC_AETHER_PAYOUT_URL` (the payout server; without it, stocks stay as balances on the device), optional `EXPO_PUBLIC_SOLANA_RPC`.
 
 To test on a phone: open the site inside the Phantom app's browser, with Phantom set to Devnet (Settings › Developer settings › Testnet mode), and get free test SOL at faucet.solana.com.
