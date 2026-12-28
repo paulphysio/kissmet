@@ -1,9 +1,11 @@
-// The connected wallet, shared across screens. Web only: phones get
-// practice pulls until Mobile Wallet Adapter support is added.
+// The connected wallet, shared across screens. Browser wallets on the web
+// (plus Android Chrome's wallet apps); on the Android app, the installed wallet
+// app through Mobile Wallet Adapter (mobileWallet.ts).
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { balance, connectWallet, discoverWallets, wallets, type WsWallet } from "./solana";
+import { nativeWallets, registerMobileWallet } from "./mobileWallet";
 
 interface State { list: WsWallet[]; wallet: WsWallet | null; address: string | null; lamports: number | null }
 let state: State = { list: [], wallet: null, address: null, lamports: null };
@@ -15,8 +17,21 @@ const LAST = "aether.wallet.v1";
 let started = false;
 let tried = false;
 function start() {
-  if (started || Platform.OS !== "web") return;
+  if (started) return;
   started = true;
+  if (Platform.OS !== "web") {
+    // Android: the installed wallet app, through Mobile Wallet Adapter.
+    const list = nativeWallets();
+    set({ list });
+    const w = list[0];
+    if (!w) return;
+    AsyncStorage.getItem(LAST).then((name) => {
+      if (name !== w.name) return;
+      connectWallet(w, true).then((acc) => { set({ wallet: w, address: acc.address }); refreshBalance(); }).catch(() => {});
+    }).catch(() => {});
+    return;
+  }
+  registerMobileWallet();
   discoverWallets(() => {
     set({ list: wallets() });
     if (tried || state.address) return;

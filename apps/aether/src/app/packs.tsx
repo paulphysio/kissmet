@@ -41,21 +41,21 @@ export default function Packs() {
       <Text style={p.tag}>{wal.address ? "Wallet" : "Connect a wallet"}</Text>
       {wal.address ? (
         <>
-          <Text style={u.small}>Connected with {wal.wallet?.name}. Tap the pill to refresh your balance.</Text>
+          <Text style={u.small}>Connected with {wal.wallet?.name === "Wallet app" ? "your wallet app" : wal.wallet?.name}. Tap the pill to refresh your balance.</Text>
           <Ghost onPress={() => { disconnect(); setPicking(false); }}>Disconnect</Ghost>
         </>
       ) : wal.list.length ? (
         <>
           <Text style={u.small}>Switch your wallet to Devnet first. In Phantom: Settings › Developer settings › Testnet mode.</Text>
           {wal.list.map((w) => (
-            <Ghost key={w.name} onPress={() => { connect(w).then(() => setPicking(false)).catch((e) => setErr(e?.message ?? "Couldn’t connect.")); }}>{w.name}</Ghost>
+            <Ghost key={w.name} onPress={() => { connect(w).then(() => setPicking(false)).catch((e) => setErr(e?.message ?? "Couldn’t connect.")); }}>{w.name === "Wallet app" ? "Open my wallet app (Phantom, Solflare…)" : w.name}</Ghost>
           ))}
         </>
       ) : (
         <Text style={u.small}>
           {Platform.OS === "web"
             ? "No wallet found. On a phone, open this page in the Phantom or Solflare app’s browser. On a computer, install Phantom or Solflare. Or try a free practice pull."
-            : "Wallets connect on the web version for now. Try a free practice pull."}
+            : "On iPhone, wallets connect on the website for now. Try a free practice pull."}
         </Text>
       )}
       {err ? <Text style={s.err}>{err}</Text> : null}
@@ -71,7 +71,7 @@ export default function Packs() {
         <Text style={s.read}>RA {sky.ra} · DEC {sky.dec}</Text>
       </View>
       <Pack3D sign={sign} height={wide ? 430 : 320} fallbackW={wide ? 230 : 168} />
-      <Text style={[s.read, { color: C.faint }]}>{Platform.OS === "web" ? (wide ? "Move to tilt the pack" : "Tap, then tilt your phone") : "Sealed until you pull"}</Text>
+      <Text style={[s.read, { color: C.faint }]}>{Platform.OS === "web" ? (wide ? "Move to tilt the pack" : "Tap, then tilt your phone") : "Tilt your phone to turn the pack"}</Text>
       <View style={s.caption}>
         <Text style={s.edition}>Tết edition · {TIER_NAME[tier]}</Text>
         <Text style={s.packTitle}>{sign} Cosmic Pack</Text>

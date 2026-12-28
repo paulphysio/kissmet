@@ -143,29 +143,17 @@ function Waiting({ title, text, sign }: { title: string; text: string; sign: Sig
 function Rip({ saved, onOpen }: { saved: SavedPull; onOpen: () => void }) {
   const color = RARITY_COLOR[saved.pull.rarity];
   const reduced = useReducedMotion();
-  const pulse = useLoop(1500);
   const [tearing, setTearing] = useState(false);
-  const [t] = useState(() => new Animated.Value(0));
   const W0 = 210;
   const H0 = Math.round(W0 * 1.42);
 
+  // The 3D pack (in a web view on phones) runs its own tear and calls onOpen.
   const open = () => {
     const big = saved.pull.rarity === "Epic" || saved.pull.rarity === "Legend";
     Haptics.notificationAsync(big ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning).catch(() => {});
     if (reduced) { onOpen(); return; }
     setTearing(true);
-    if (web) return; // the 3D pack runs its own tear and calls onOpen
-    Animated.timing(t, { toValue: 1, duration: 1100, easing: Easing.bezier(0.6, 0, 0.2, 1), useNativeDriver: true }).start(() => onOpen());
   };
-
-  const seam = t.interpolate({ inputRange: [0, 0.3, 0.5], outputRange: [0, 1, 1], extrapolate: "clamp" });
-  const seamFade = t.interpolate({ inputRange: [0.45, 0.7], outputRange: [1, 0], extrapolate: "clamp" });
-  const apart = t.interpolate({ inputRange: [0.35, 1], outputRange: [0, 1], extrapolate: "clamp" });
-  const halfFade = t.interpolate({ inputRange: [0.55, 1], outputRange: [1, 0], extrapolate: "clamp" });
-  const flash = t.interpolate({ inputRange: [0.4, 0.62, 1], outputRange: [0, 0.55, 0], extrapolate: "clamp" });
-  const flashScale = t.interpolate({ inputRange: [0.4, 1], outputRange: [0.3, 1.7], extrapolate: "clamp" });
-  const halo = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.26] });
-  const haloScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.06] });
 
   return (
     <FadeIn style={[s.center, { gap: 22 }]}>
@@ -174,26 +162,7 @@ function Rip({ saved, onOpen }: { saved: SavedPull; onOpen: () => void }) {
         <Text style={[s.statusText, MONO]}>{saved.sig ? `Confirmed · ${short(saved.sig)}` : "Practice pull · no payment"}</Text>
       </View>
       <View style={[s.stage, { height: H0 + 90 }]}>
-        {web ? null : <Animated.View pointerEvents="none" style={[s.halo, { backgroundColor: color, opacity: reduced ? 0.18 : halo, transform: [{ scale: haloScale }] }, blur(60)]} />}
-        {web ? (
-          <Pack3D sign={saved.sign} height={H0 + 90} glow={color} shake tearing={tearing} onTorn={onOpen} fallbackW={W0} />
-        ) : tearing ? (
-          <View style={{ width: W0, height: H0 }}>
-            {/* The pack splits along a seam of light. */}
-            <Animated.View style={{ position: "absolute", top: 0, width: W0, height: H0 / 2, overflow: "hidden", opacity: halfFade, transform: [{ translateY: apart.interpolate({ inputRange: [0, 1], outputRange: [0, -H0 * 0.16] }) }, { rotate: apart.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-5deg"] }) }] }}>
-              <Envelope sign={saved.sign} w={W0} label="LÌ XÌ · MMXXVII" glow={color} still />
-            </Animated.View>
-            <Animated.View style={{ position: "absolute", top: H0 / 2, width: W0, height: H0 / 2, overflow: "hidden", opacity: halfFade, transform: [{ translateY: apart.interpolate({ inputRange: [0, 1], outputRange: [0, H0 * 0.14] }) }, { rotate: apart.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "3deg"] }) }] }}>
-              <View style={{ marginTop: -H0 / 2 }}><Envelope sign={saved.sign} w={W0} label="LÌ XÌ · MMXXVII" glow={color} still /></View>
-            </Animated.View>
-            <Animated.View style={{ position: "absolute", top: H0 / 2 - 1, left: -20, right: -20, height: 2, opacity: seamFade, transform: [{ scaleX: seam }] }}>
-              <LinearGradient colors={[tint(color, 0), "#FFFFFF", tint(color, 0)]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, { boxShadow: `0 0 18px ${color}` } as ViewStyle]} />
-            </Animated.View>
-            <Animated.View pointerEvents="none" style={{ position: "absolute", top: H0 / 2 - 60, left: W0 / 2 - 60, width: 120, height: 120, borderRadius: 60, backgroundColor: "#F3EEFF", opacity: flash, transform: [{ scale: flashScale }], boxShadow: `0 0 60px 20px ${tint(color, 0.5)}`, ...(blur(18) ?? {}) } as ViewStyle} />
-          </View>
-        ) : (
-          <Envelope sign={saved.sign} w={W0} label="LÌ XÌ · MMXXVII" glow={color} shake />
-        )}
+        <Pack3D sign={saved.sign} height={H0 + 90} glow={color} shake tearing={tearing} onTorn={onOpen} fallbackW={W0} />
       </View>
       <View style={{ alignItems: "center", gap: 8 }}>
         <Text style={[s.hint, { color }]}>{HINT[saved.pull.rarity]}</Text>
@@ -326,7 +295,7 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
       </View>
     </View>
   ) : (
-    <View style={{ gap: 18 }}>{web ? <Relic3D seed={pull.seed} rarity={pull.rarity} height={260} /> : null}{card}{actions}</View>
+    <View style={{ gap: 18 }}><Relic3D seed={pull.seed} rarity={pull.rarity} height={260} />{card}{actions}</View>
   );
 }
 

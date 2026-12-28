@@ -273,7 +273,7 @@ const s = StyleSheet.create({
 });
 
 export const u = StyleSheet.create({
-  root: { flex: 1, backgroundColor: web ? "transparent" : C.bg, overflow: "hidden" },
+  root: { flex: 1, backgroundColor: "transparent", overflow: "hidden" },
   page: { paddingHorizontal: 20, alignItems: "center" },
   inner: { width: "100%", gap: 16 },
   bar: { width: "100%", flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 10, minHeight: 44 },
