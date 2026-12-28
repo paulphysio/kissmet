@@ -71,7 +71,7 @@ export default function Packs() {
         <Text style={s.read}>RA {sky.ra} · DEC {sky.dec}</Text>
       </View>
       <Pack3D sign={sign} height={wide ? 430 : 320} fallbackW={wide ? 230 : 168} />
-      <Text style={[s.read, { color: C.faint }]}>{Platform.OS === "web" ? "Move to tilt the pack" : "Sealed until you pull"}</Text>
+      <Text style={[s.read, { color: C.faint }]}>{Platform.OS === "web" ? (wide ? "Move to tilt the pack" : "Tap, then tilt your phone") : "Sealed until you pull"}</Text>
       <View style={s.caption}>
         <Text style={s.edition}>Tết edition · {TIER_NAME[tier]}</Text>
         <Text style={s.packTitle}>{sign} Cosmic Pack</Text>

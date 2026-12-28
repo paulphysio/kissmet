@@ -32,6 +32,20 @@ export function hasWebGL(): boolean {
   }
 }
 
+// iPhone Safari only sends motion events after the page asks, inside a tap.
+// Ask once, on the first tap anywhere; other browsers need no permission.
+let motionAsked = false;
+function askMotionOnFirstTap() {
+  const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+  if (motionAsked || typeof DOE?.requestPermission !== "function") return;
+  motionAsked = true;
+  const ask = () => {
+    window.removeEventListener("touchend", ask);
+    DOE.requestPermission?.().catch(() => undefined);
+  };
+  window.addEventListener("touchend", ask, { passive: true });
+}
+
 export async function createStage(host: HTMLElement, opts: { fov?: number; z?: number; env?: boolean; reduced?: boolean; fixed?: boolean } = {}): Promise<Stage | null> {
   if (!hasWebGL()) return null;
   const THREE = await loadThree();
@@ -89,6 +103,7 @@ export async function createStage(host: HTMLElement, opts: { fov?: number; z?: n
   };
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("deviceorientation", onTilt, { passive: true });
+  askMotionOnFirstTap();
 
   // Sleep when off screen or when the tab is hidden.
   let visible = true;
