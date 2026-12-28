@@ -64,6 +64,6 @@ const s = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   stage: { alignItems: "center", justifyContent: "center", height: 330 },
   halo: { position: "absolute", width: 300, height: 300, borderRadius: 150, backgroundColor: A.gold, opacity: 0.1 },
-  noteCard: { borderColor: "rgba(212,180,122,0.3)", borderWidth: 1, borderRadius: 22, padding: 22, backgroundColor: "rgba(212,180,122,0.04)" },
+  noteCard: { borderColor: "rgba(167,139,250,0.4)", borderWidth: 1, borderRadius: 22, padding: 22, backgroundColor: "rgba(124,92,255,0.08)" },
   note: { color: C.ink, fontSize: 22, fontFamily: F.serif, fontStyle: "italic", lineHeight: 29, textAlign: "center" },
 });

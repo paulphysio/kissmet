@@ -106,10 +106,10 @@ export const cashOutValue = (usd: number) => cents(usd * (1 - CASH_OUT_FEE));
 
 /** Quiet metallics: silver, steel, amethyst, champagne. */
 export const RARITY_COLOR: Record<Rarity, string> = {
-  Common: "#A6A6AE",
-  Rare: "#93B2D6",
-  Epic: "#B7A2DA",
-  Legend: "#E2C48D",
+  Common: "#B4B1C9",
+  Rare: "#38D5F5",
+  Epic: "#C26BFF",
+  Legend: "#FFC94D",
 };
 
 /** Every stock any sign's pool can draw. */

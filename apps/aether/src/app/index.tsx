@@ -71,7 +71,7 @@ const s = StyleSheet.create({
   tilesWide: { flexDirection: "row", flexWrap: "wrap", gap: 14 },
   full: { width: "100%" },
   half: { width: "48.7%" },
-  you: { borderColor: "rgba(212,180,122,0.3)", borderWidth: 1, borderRadius: 18, padding: 18, gap: 6, backgroundColor: "rgba(212,180,122,0.04)" },
+  you: { borderColor: "rgba(167,139,250,0.4)", borderWidth: 1, borderRadius: 18, padding: 18, gap: 6, backgroundColor: "rgba(124,92,255,0.08)" },
   youLabel: { ...label, color: A.gold },
   youLine: { color: C.ink, fontSize: 17, fontWeight: "500", lineHeight: 25 },
   footRow: { flexDirection: "row", justifyContent: "center", gap: 24, flexWrap: "wrap", paddingTop: 18, borderTopColor: H.line, borderTopWidth: 1, marginTop: 10 },

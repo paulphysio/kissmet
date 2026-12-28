@@ -21,7 +21,7 @@ type Phase = "pay" | "confirm" | "check" | "rip" | "reveal" | "error";
 
 const HINT: Record<Pull["rarity"], string> = {
   Common: "A soft glow…",
-  Rare: "A cool blue light.",
+  Rare: "A cyan light.",
   Epic: "Violet. This one’s big.",
   Legend: "Something golden…",
 };
@@ -184,7 +184,7 @@ function Rip({ saved, onOpen }: { saved: SavedPull; onOpen: () => void }) {
             <Animated.View style={{ position: "absolute", top: H0 / 2 - 1, left: -20, right: -20, height: 2, opacity: seamFade, transform: [{ scaleX: seam }] }}>
               <LinearGradient colors={[tint(color, 0), "#FFFFFF", tint(color, 0)]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, { boxShadow: `0 0 18px ${color}` } as ViewStyle]} />
             </Animated.View>
-            <Animated.View pointerEvents="none" style={{ position: "absolute", top: H0 / 2 - 60, left: W0 / 2 - 60, width: 120, height: 120, borderRadius: 60, backgroundColor: "#F6EFE2", opacity: flash, transform: [{ scale: flashScale }], boxShadow: `0 0 60px 20px ${tint(color, 0.5)}`, ...(blur(18) ?? {}) } as ViewStyle} />
+            <Animated.View pointerEvents="none" style={{ position: "absolute", top: H0 / 2 - 60, left: W0 / 2 - 60, width: 120, height: 120, borderRadius: 60, backgroundColor: "#F3EEFF", opacity: flash, transform: [{ scale: flashScale }], boxShadow: `0 0 60px 20px ${tint(color, 0.5)}`, ...(blur(18) ?? {}) } as ViewStyle} />
           </View>
         ) : (
           <Envelope sign={saved.sign} w={W0} label="LÌ XÌ · MMXXVII" glow={color} shake />
@@ -192,7 +192,7 @@ function Rip({ saved, onOpen }: { saved: SavedPull; onOpen: () => void }) {
       </View>
       <View style={{ alignItems: "center", gap: 8 }}>
         <Text style={[s.hint, { color }]}>{HINT[saved.pull.rarity]}</Text>
-        <Text style={[u.small, { textAlign: "center", maxWidth: 320 }]}>The light shows the tier before the stock: silver, steel, violet, gold.</Text>
+        <Text style={[u.small, { textAlign: "center", maxWidth: 320 }]}>The light shows the tier before the stock: silver, cyan, violet, gold.</Text>
       </View>
       <View style={{ width: "100%", gap: 10, opacity: tearing ? 0.3 : 1 }}>
         <Cta onPress={open} disabled={tearing} color={C.ink}>Tear it open</Cta>
@@ -235,7 +235,7 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
       <View pointerEvents="none" style={[s.revealHalo, { backgroundColor: color }, blur(70)]} />
       <LinearGradient colors={[tint(color, 0.85), tint(color, 0.12), tint(color, 0.5)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.frameEdge, { boxShadow: `0 30px 80px -30px ${tint(color, 0.6)}` } as ViewStyle]}>
         <View style={s.frame}>
-          <LinearGradient colors={["#15141A", "#0B0B0E"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["#16112F", "#0A0818"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
           <View style={s.cardHead}>
             <RarityTag rarity={pull.rarity} />
             <Text style={[p.small, MONO]}>{cur.sign} · ${cur.tier}</Text>
@@ -429,7 +429,7 @@ const s = StyleSheet.create({
   stats: { flexDirection: "row", gap: 12, borderTopColor: H.line, borderTopWidth: 1, paddingTop: 14 },
   stat: { color: C.ink, fontSize: 24, fontWeight: "500" },
   badge: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.03)", borderColor: H.line, borderWidth: 1, borderRadius: 14, padding: 12 },
-  tarot: { width: 30, height: 42, borderRadius: 5, borderWidth: 1, borderColor: tint(A.gold, 0.6), alignItems: "center", justifyContent: "center", backgroundColor: "#0C0A0C" },
+  tarot: { width: 30, height: 42, borderRadius: 5, borderWidth: 1, borderColor: tint(A.gold, 0.6), alignItems: "center", justifyContent: "center", backgroundColor: "#0A0820" },
   badgeTitle: { color: C.ink, fontSize: 15, fontFamily: F.serif },
   note: { color: C.ink, fontSize: 20, fontFamily: F.serif, fontStyle: "italic", lineHeight: 26 },
   keptRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 14 },

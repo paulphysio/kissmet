@@ -1,36 +1,47 @@
-// Aether's look: obsidian black, hairline edges, one champagne accent, and quiet
-// metallic tones for rarity. Serif for headlines, Inter for text, mono for numbers.
-import { Platform } from "react-native";
+// Aether's look: deep space black, frosted glass panels, and a neon gradient
+// (violet → magenta → cyan) for accents. Serif for headlines, Inter for text,
+// mono for numbers.
+import { Platform, type ViewStyle } from "react-native";
 
 export const C = {
-  bg: "#060608",
-  card: "#0D0D11",
-  raised: "#121217",
-  edge: "#1F1F26",
-  ink: "#ECECEE",
-  body: "#C9C9CF",
-  mute: "#8A8A93",
-  faint: "#55555E",
-  onInk: "#0A0A0C",
+  bg: "#05040C",
+  card: "#0C0A18",
+  raised: "#13102A",
+  edge: "#221D3D",
+  ink: "#F1EFFA",
+  body: "#CBC7DD",
+  mute: "#8C87A6",
+  faint: "#5A5673",
+  onInk: "#0A0816",
 };
 
 /** Hairlines and glass, as rgba so they sit on any background. */
 export const H = {
-  line: "rgba(255,255,255,0.07)",
-  lineStrong: "rgba(255,255,255,0.14)",
-  glass: "rgba(255,255,255,0.025)",
-  glassHi: "rgba(255,255,255,0.05)",
+  line: "rgba(255,255,255,0.09)",
+  lineStrong: "rgba(255,255,255,0.2)",
+  glass: "rgba(255,255,255,0.045)",
+  glassHi: "rgba(255,255,255,0.08)",
 };
 
-/** The one accent (champagne), plus quiet up/down for prices. */
+/**
+ * The accent. The old "gold" names now hold the neon violet so every screen
+ * picks it up; cyan and pink complete the gradient.
+ */
 export const A = {
-  gold: "#D4B47A",
-  goldHi: "#EBD3A2",
-  goldDeep: "#8C7347",
-  goldSoft: "rgba(212,180,122,0.12)",
-  up: "#8FD3B0",
-  down: "#E39A9A",
+  gold: "#A78BFA",
+  goldHi: "#D9C8FF",
+  goldDeep: "#6D4AE8",
+  goldSoft: "rgba(167,139,250,0.14)",
+  violet: "#8B5CF6",
+  pink: "#E44CD8",
+  cyan: "#22D3EE",
+  up: "#5EEAD4",
+  down: "#FB7185",
 };
+
+/** The neon gradient, for buttons, borders and headline text. */
+export const NEON = ["#7C5CFF", "#D946EF", "#22D3EE"] as const;
+export const NEON_CSS = "linear-gradient(100deg, #9B7BFF 0%, #E46CF0 48%, #4FE0F5 100%)";
 
 const web = Platform.OS === "web";
 /** Font stacks. The web loads Inter, Instrument Serif and JetBrains Mono from /fonts. */
@@ -39,6 +50,11 @@ export const F = {
   serif: web ? "'Instrument Serif', 'Iowan Old Style', Georgia, serif" : Platform.OS === "ios" ? "Georgia" : "serif",
   mono: web ? "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : Platform.OS === "ios" ? "Menlo" : "monospace",
 };
+
+/** Frosted glass: blurs what's behind it on the web; a plain translucent panel elsewhere. */
+export const FROST = (web
+  ? { backdropFilter: "blur(18px) saturate(160%)", WebkitBackdropFilter: "blur(18px) saturate(160%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 50px -30px rgba(0,0,0,0.8)" }
+  : {}) as ViewStyle;
 
 /** A colour at some opacity: tint("#ffffff", 0.1). Takes "#rrggbb". */
 export function tint(hex: string, a: number) {
@@ -51,7 +67,7 @@ export const label = { fontFamily: F.sans, fontSize: 10.5, letterSpacing: 2.4, f
 
 /** Older names used by the pack screens, mapped onto the new palette. */
 export const W = {
-  violet: "#9C93C7",
+  violet: A.violet,
   green: A.gold,
   gold: A.gold,
   red: "#7E2630",

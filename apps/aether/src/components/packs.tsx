@@ -11,7 +11,7 @@ import { Text } from "@/components/text";
 import { SOFT, tick, useLoop, useReducedMotion } from "@/components/ui";
 import { EV, JACKPOT, ODDS, RARITY_COLOR, TIERS, type Rarity, type Tier } from "@/lib/gacha";
 import { LAMPORTS_PER_SOL, short } from "@/lib/solana";
-import { A, C, F, H, label, tint } from "@/lib/theme";
+import { A, C, F, FROST, H, label, NEON, tint } from "@/lib/theme";
 
 export const GLYPH: Record<Sign, string> = {
   Aries: "♈︎", Taurus: "♉︎", Gemini: "♊︎", Cancer: "♋︎", Leo: "♌︎", Virgo: "♍︎",
@@ -27,7 +27,7 @@ const web = Platform.OS === "web";
 const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
 
 /**
- * The lì xì pack: dark lacquer with a champagne frame and seal, a light that
+ * The lì xì pack: dark glass with neon edges and a glowing seal, a light that
  * sweeps across it, and a slow float. `glow` lights it in a rarity colour;
  * `shake` makes it tremble before it's opened.
  */
@@ -73,23 +73,26 @@ export function Envelope({ sign, w = 112, label: text, glow, shake, still }: { s
   return (
     <Animated.View style={[{ width: w, height: h, borderRadius: r, transform: [{ translateY }, { rotate }] }, shadow]}>
       <View style={{ flex: 1, borderRadius: r, overflow: "hidden" }}>
-        <LinearGradient colors={["#2B151B", "#170C10", "#0B090B"]} locations={[0, 0.45, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={["#21144A", "#120C2C", "#080614"]} locations={[0, 0.5, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+        {/* Neon light leaking in from two corners. */}
+        <LinearGradient colors={[tint(A.pink, 0.28), "rgba(0,0,0,0)"]} start={{ x: 1, y: 0 }} end={{ x: 0.4, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={["rgba(0,0,0,0)", tint(A.cyan, 0.22)]} start={{ x: 0.6, y: 0.5 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
         <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
           {/* Engraved rings around the seal. */}
           {[0.6, 0.85, 1.12, 1.42, 1.75].map((k) => (
-            <Circle key={k} cx={w / 2} cy={sealY} r={seal * k} fill="none" stroke={A.gold} strokeOpacity={0.09} strokeWidth={0.6} />
+            <Circle key={k} cx={w / 2} cy={sealY} r={seal * k} fill="none" stroke={A.cyan} strokeOpacity={0.12} strokeWidth={0.6} />
           ))}
           {/* The flap, as a fine champagne line. */}
-          <Path d={`M ${inset} ${inset * 1.4} Q ${w / 2} ${sealY * 1.55} ${w - inset} ${inset * 1.4}`} fill="none" stroke={A.gold} strokeOpacity={0.55} strokeWidth={0.8} />
+          <Path d={`M ${inset} ${inset * 1.4} Q ${w / 2} ${sealY * 1.55} ${w - inset} ${inset * 1.4}`} fill="none" stroke={A.goldHi} strokeOpacity={0.6} strokeWidth={0.8} />
         </Svg>
-        <View style={{ position: "absolute", top: inset, left: inset, right: inset, bottom: inset, borderRadius: r * 0.7, borderWidth: 1, borderColor: tint(A.gold, 0.28) }} />
-        <View style={{ position: "absolute", top: sealY - seal / 2, left: (w - seal) / 2, width: seal, height: seal, borderRadius: seal / 2, borderWidth: 1, borderColor: tint(A.gold, 0.75), backgroundColor: "#0C0A0C", alignItems: "center", justifyContent: "center" }}>
-          <View style={{ position: "absolute", top: 3, left: 3, right: 3, bottom: 3, borderRadius: seal, borderWidth: 0.5, borderColor: tint(A.gold, 0.35) }} />
-          <Text style={{ color: A.goldHi, fontSize: seal * 0.46, fontFamily: F.serif, lineHeight: seal * 0.62 }}>{GLYPH[sign]}</Text>
+        <View style={{ position: "absolute", top: inset, left: inset, right: inset, bottom: inset, borderRadius: r * 0.7, borderWidth: 1, borderColor: tint(A.goldHi, 0.22) }} />
+        <View style={{ position: "absolute", top: sealY - seal / 2, left: (w - seal) / 2, width: seal, height: seal, borderRadius: seal / 2, borderWidth: 1, borderColor: tint(A.cyan, 0.8), backgroundColor: "#0A0820", boxShadow: `0 0 ${w * 0.12}px ${tint(A.cyan, 0.45)}, inset 0 0 ${w * 0.06}px ${tint(A.violet, 0.6)}`, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ position: "absolute", top: 3, left: 3, right: 3, bottom: 3, borderRadius: seal, borderWidth: 0.5, borderColor: tint(A.pink, 0.45) }} />
+          <Text style={{ color: "#EFFBFF", textShadowColor: A.cyan, textShadowRadius: w * 0.05, textShadowOffset: { width: 0, height: 0 }, fontSize: seal * 0.46, fontFamily: F.serif, lineHeight: seal * 0.62 }}>{GLYPH[sign]}</Text>
         </View>
-        {text ? <Text style={{ position: "absolute", bottom: inset * 2.2, left: 0, right: 0, textAlign: "center", color: tint(A.gold, 0.8), fontSize: Math.max(7.5, w * 0.05), letterSpacing: w * 0.014, ...MONO }}>{text}</Text> : null}
+        {text ? <Text style={{ position: "absolute", bottom: inset * 2.2, left: 0, right: 0, textAlign: "center", color: tint(A.goldHi, 0.85), fontSize: Math.max(7.5, w * 0.05), letterSpacing: w * 0.014, ...MONO }}>{text}</Text> : null}
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: -h * 0.3, width: w * 0.45, height: h * 1.6, transform: [{ translateX: sweep }, { rotate: "18deg" }] }}>
-          <LinearGradient colors={["rgba(255,255,255,0)", "rgba(255,240,220,0.13)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(255,255,255,0)", "rgba(230,220,255,0.16)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       </View>
     </Animated.View>
@@ -220,13 +223,13 @@ export function OddsPanel({ tier, onVerify }: { tier: Tier; onVerify?: () => voi
  * The main action. Champagne by default; pass `color` for a plain one
  * (C.ink gives the white button).
  */
-export function Cta({ children, onPress, disabled, color, textColor = C.onInk, label: a11y }: { children: string; onPress: () => void; disabled?: boolean; color?: string; textColor?: string; label?: string }) {
+export function Cta({ children, onPress, disabled, color, textColor, label: a11y }: { children: string; onPress: () => void; disabled?: boolean; color?: string; textColor?: string; label?: string }) {
   const gold = !color || color === A.gold;
   return (
     <Pressable onPress={() => { tick(); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? children} accessibilityState={{ disabled: Boolean(disabled) }}
       style={({ pressed, hovered }: PressState) => [p.cta, !gold && { backgroundColor: color }, gold && p.ctaGold, hovered && !disabled && { opacity: 0.92 }, disabled && { opacity: 0.35 }, pressed && { transform: [{ scale: 0.985 }] }]}>
-      {gold ? <LinearGradient colors={[A.goldHi, A.gold, "#C3A266"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} /> : null}
-      <Text style={[p.ctaText, { color: textColor }]}>{children}</Text>
+      {gold ? <LinearGradient colors={[...NEON]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} /> : null}
+      <Text style={[p.ctaText, { color: textColor ?? (gold ? "#FFFFFF" : C.onInk) }]}>{children}</Text>
     </Pressable>
   );
 }
@@ -240,24 +243,24 @@ export function Ghost({ children, onPress, disabled, style, textStyle }: { child
   );
 }
 
-const lift = { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)" } as ViewStyle;
+const lift = FROST;
 
 export const p = StyleSheet.create({
-  pill: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: H.glass, borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 38 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: H.glass, borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 38, ...FROST },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { color: C.ink, fontSize: 12 },
   badge: { flexDirection: "row", alignItems: "center", gap: 7, borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5, alignSelf: "flex-start" },
-  badgeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: A.up },
+  badgeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: A.up, boxShadow: `0 0 8px ${A.up}` } as ViewStyle,
   badgeText: { ...label, fontSize: 9, color: C.body },
-  sign: { width: 74, height: 86, borderRadius: 16, borderColor: H.line, borderWidth: 1, backgroundColor: H.glass, alignItems: "center", justifyContent: "center", gap: 6 },
-  signOn: { borderColor: tint(A.gold, 0.6), backgroundColor: tint(A.gold, 0.07) },
+  sign: { width: 74, height: 86, borderRadius: 16, borderColor: H.line, borderWidth: 1, backgroundColor: H.glass, ...FROST, alignItems: "center", justifyContent: "center", gap: 6 },
+  signOn: { borderColor: tint(A.gold, 0.85), backgroundColor: tint(A.violet, 0.16), boxShadow: `0 0 22px -6px ${A.violet}, inset 0 0 14px -6px ${A.cyan}` } as ViewStyle,
   signGlyph: { color: C.mute, fontSize: 24, fontFamily: F.serif, lineHeight: 28 },
   signName: { color: C.mute, fontSize: 10.5, fontWeight: "500", letterSpacing: 0.3 },
   signMine: { position: "absolute", top: 8, right: 8, width: 4, height: 4, borderRadius: 2, backgroundColor: A.gold },
   signRow: { flexDirection: "row", gap: 8 },
-  seg: { flexDirection: "row", borderColor: H.line, borderWidth: 1, borderRadius: 16, padding: 4, gap: 4, backgroundColor: H.glass },
+  seg: { flexDirection: "row", borderColor: H.line, borderWidth: 1, borderRadius: 16, padding: 4, gap: 4, backgroundColor: H.glass, ...FROST },
   segBtn: { flex: 1, height: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", gap: 1 },
-  segOn: { backgroundColor: C.ink },
+  segOn: { backgroundColor: C.ink, boxShadow: `0 0 22px -6px ${A.violet}` } as ViewStyle,
   segPrice: { color: C.ink, fontSize: 16, fontWeight: "500", fontFamily: F.mono },
   segName: { color: C.mute, fontSize: 10.5, letterSpacing: 0.4 },
   odds: { borderColor: H.line, borderWidth: 1, borderRadius: 22, backgroundColor: H.glass, padding: 20, gap: 14, ...lift },
@@ -272,9 +275,9 @@ export const p = StyleSheet.create({
   link: { color: A.gold, fontSize: 12.5 },
   glassCard: { borderRadius: 22, borderColor: H.line, borderWidth: 1, backgroundColor: H.glass, padding: 20, overflow: "hidden", ...lift },
   cta: { height: 54, borderRadius: 14, alignItems: "center", justifyContent: "center", overflow: "hidden", paddingHorizontal: 20 },
-  ctaGold: { boxShadow: "0 10px 30px -12px rgba(212,180,122,0.55)" } as ViewStyle,
+  ctaGold: { boxShadow: "0 12px 36px -10px rgba(168,85,247,0.8), 0 0 0 1px rgba(255,255,255,0.12) inset" } as ViewStyle,
   ctaText: { fontSize: 15.5, fontWeight: "600", letterSpacing: 0.2 },
-  ghost: { height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", borderColor: H.line, borderWidth: 1, backgroundColor: H.glass, paddingHorizontal: 16 },
+  ghost: { height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", borderColor: H.line, borderWidth: 1, backgroundColor: H.glass, paddingHorizontal: 16, ...FROST },
   ghostText: { color: C.ink, fontSize: 14, fontWeight: "500" },
   tag: { ...label, fontSize: 9.5, color: C.mute },
   faint: { color: C.faint, fontSize: 11.5, lineHeight: 17 },
