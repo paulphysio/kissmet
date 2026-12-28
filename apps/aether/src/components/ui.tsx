@@ -1,7 +1,8 @@
-// Shared pieces: the page frame with its slow aurora, headings, cards, buttons,
-// chips, tiles, a fade-in and the Aether orb. Motion uses React Native's Animated
-// API and respects the phone's "reduce motion" setting.
-import { useEffect, useState, type ReactNode } from "react";
+// Shared pieces in Aether's instrument style: the page frame (top bar, ruler,
+// live UTC clock), headings, panels with corner marks, buttons, chips, tiles,
+// a fade-in and the orb. Motion uses React Native's Animated API and respects
+// the phone's "reduce motion" setting.
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
   type StyleProp, type TextStyle, type ViewStyle,
@@ -11,8 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 import * as Haptics from "expo-haptics";
 import { Text } from "@/components/text";
-import { LinearGradient } from "expo-linear-gradient";
-import { A, C, F, FROST, H, label, NEON, NEON_CSS } from "@/lib/theme";
+import { A, C, F, FROST, H, label, RADIUS } from "@/lib/theme";
 
 const web = Platform.OS === "web";
 
@@ -61,57 +61,72 @@ export function useLoop(ms: number) {
   return v;
 }
 
-/** Three neon lights drifting behind the page (violet, magenta, cyan) over a faint grid. */
-function Aurora() {
-  const a = useLoop(14000);
-  const b = useLoop(19000);
-  const c = useLoop(23000);
-  const blur = web ? ({ filter: "blur(100px)" } as object) : null;
+/** Registration marks at the four corners of a panel. */
+export function Corners({ color = H.lineStrong, size = 9 }: { color?: string; size?: number }) {
+  const at = (pos: ViewStyle, sides: ViewStyle) => <View pointerEvents="none" style={[{ position: "absolute", width: size, height: size, borderColor: color }, pos, sides]} />;
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Animated.View style={[s.blob, { top: -240, left: -180, backgroundColor: A.violet, opacity: web ? 0.32 : 0.12 }, blur,
-        { transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, 140] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, 70] }) }] }]} />
-      <Animated.View style={[s.blob, { top: 160, right: -240, backgroundColor: A.cyan, opacity: web ? 0.18 : 0.08 }, blur,
-        { transform: [{ translateX: b.interpolate({ inputRange: [0, 1], outputRange: [0, -120] }) }, { translateY: b.interpolate({ inputRange: [0, 1], outputRange: [0, 100] }) }] }]} />
-      <Animated.View style={[s.blob, { top: 620, left: "30%", width: 480, height: 480, backgroundColor: A.pink, opacity: web ? 0.16 : 0.07 }, blur,
-        { transform: [{ translateX: c.interpolate({ inputRange: [0, 1], outputRange: [-80, 80] }) }, { translateY: c.interpolate({ inputRange: [0, 1], outputRange: [0, -60] }) }] }]} />
-      {web ? <View style={s.grid} /> : null}
+    <>
+      {at({ top: -1, left: -1 }, { borderTopWidth: 1, borderLeftWidth: 1 })}
+      {at({ top: -1, right: -1 }, { borderTopWidth: 1, borderRightWidth: 1 })}
+      {at({ bottom: -1, left: -1 }, { borderBottomWidth: 1, borderLeftWidth: 1 })}
+      {at({ bottom: -1, right: -1 }, { borderBottomWidth: 1, borderRightWidth: 1 })}
+    </>
+  );
+}
+
+/** A hairline ruler with fine ticks, like the edge of a sextant scale. */
+export function Ruler({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ width: "100%", height: 7, justifyContent: "flex-end" }, style]} accessible={false}>
+      {web ? <View style={s.ticks} /> : null}
+      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: H.lineStrong }} />
     </View>
   );
 }
 
+/** The time in UTC, ticking. */
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
+  return <Text style={[u.barTitle, { color: C.faint }]}>{now.toISOString().slice(11, 19)} UTC</Text>;
+}
+
 function Chevron() {
   return (
-    <Svg width={16} height={16} viewBox="0 0 16 16"><Path d="M10 3 L5 8 L10 13" stroke={C.ink} strokeWidth={1.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+    <Svg width={14} height={14} viewBox="0 0 16 16"><Path d="M10 3 L5 8 L10 13" stroke={C.ink} strokeWidth={1.3} fill="none" strokeLinecap="square" /></Svg>
   );
 }
 
-/** A scrolling page with a top bar (back button, title, an optional right-hand item). */
-export function Page({ title, back = true, wide, right, children }: { title?: string; back?: boolean; wide?: boolean; right?: ReactNode; children: ReactNode }) {
+/** A scrolling page with a top bar (back button, title, an optional right-hand item) and a ruler. */
+export function Page({ title, back = true, wide, right, children, resetKey }: { title?: string; back?: boolean; wide?: boolean; right?: ReactNode; children: ReactNode; resetKey?: string }) {
   const insets = useSafeAreaInsets();
+  const scroller = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>(null);
+  // A new step in a flow starts at the top.
+  useEffect(() => { scroller.current?.scrollTo({ y: 0, animated: false }); }, [resetKey]);
+  const isWide = useWide();
   const max = wide ? 1120 : 600;
   return (
     <View style={u.root}>
-      <Aurora />
-      <ScrollView contentContainerStyle={[u.page, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 64 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroller as never} contentContainerStyle={[u.page, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 64 }]} keyboardShouldPersistTaps="handled">
         <View style={[u.bar, { maxWidth: max }]}>
           {back ? (
             <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
-              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [u.back, (hovered || pressed) && { borderColor: H.lineStrong, backgroundColor: H.glassHi }]}>
+              style={({ pressed, hovered }: PressState) => [u.back, (hovered || pressed) && { borderColor: H.lineStrong, backgroundColor: H.glassHi }]}>
               <Chevron />
             </Pressable>
           ) : null}
           {title ? <Text style={u.barTitle} numberOfLines={1}>{title}</Text> : null}
           <View style={{ flex: 1 }} />
-          {right}
+          {right ?? (isWide ? <Clock /> : null)}
         </View>
+        <Ruler style={{ maxWidth: max, marginBottom: 26 }} />
         <View style={[u.inner, { maxWidth: max }]}>{children}</View>
       </ScrollView>
     </View>
   );
 }
 
-/** A quiet label with a small gold point. */
+/** A quiet label with a small vermilion point. */
 export function Tag({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[u.tag, style]}>
@@ -125,16 +140,16 @@ export function H1({ children, style }: { children: ReactNode; style?: StyleProp
   return <Text style={[u.h1, style]} accessibilityRole="header">{children}</Text>;
 }
 
-/** The italic part of a headline, filled with the neon gradient on the web. */
+/** The italic, vermilion part of a headline. */
 export function Em({ children }: { children: ReactNode }) {
-  return <Text style={[u.em, web && (GRAD_TEXT as TextStyle)]}>{children}</Text>;
+  return <Text style={u.em}>{children}</Text>;
 }
-const GRAD_TEXT = { backgroundImage: NEON_CSS, backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent", paddingRight: 6 };
 
 export function Card({ title, right, children, dark, delay = 0 }: { title?: string; right?: string; children: ReactNode; dark?: boolean; delay?: number }) {
   return (
     <FadeIn delay={delay}>
       <View style={[u.card, dark && u.cardDark]}>
+        {dark ? null : <Corners />}
         {title ? (
           <View style={u.cardHead}>
             <Text style={[u.cardTitle, dark && { color: C.onInk }]}>{title}</Text>
@@ -170,10 +185,14 @@ export function Button({ children, onPress, ghost, disabled, label: a11y }: { ch
       accessibilityRole="button"
       accessibilityLabel={a11y ?? children}
       accessibilityState={{ disabled: Boolean(disabled) }}
-      style={({ pressed, hovered }: PressState) => [u.btn, ghost ? u.btnGhost : u.btnNeon, hovered && !disabled && (ghost ? u.ghostHover : u.btnHover), disabled && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.985 }] }]}
+      style={({ pressed, hovered }: PressState) => [u.btn, ghost && u.btnGhost, hovered && !disabled && (ghost ? u.ghostHover : u.btnHover), disabled && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.985 }] }]}
     >
-      {ghost ? null : <LinearGradient colors={[...NEON]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 14 }]} />}
-      <Text style={[u.btnText, ghost && { color: C.ink }]}>{children}</Text>
+      {({ hovered }: PressState) => (
+        <>
+          <Text style={[u.btnText, ghost && { color: C.ink }]}>{children}</Text>
+          {ghost ? null : <Text style={[u.btnText, { marginLeft: 10, transform: [{ translateX: hovered ? 4 : 0 }] }]}>→</Text>}
+        </>
+      )}
     </Pressable>
   );
 }
@@ -192,22 +211,21 @@ export function Chip({ children, on, onPress }: { children: string; on: boolean;
   );
 }
 
-/** A tappable tile: a tracked label, a title, a line, and an arrow that leans in on hover. */
+/** A tappable plate: a readout label, a title, a line; on hover a vermilion rule draws across the bottom. */
 export function Tile({ tag, title, text, onPress, delay, accent }: { tag: string; title: string; text: string; onPress: () => void; delay: number; accent?: boolean }) {
+  const [hover] = useState(() => new Animated.Value(0));
+  const to = (v: number) => Animated.timing(hover, { toValue: v, duration: 420, easing: SOFT, useNativeDriver: true }).start();
   return (
     <FadeIn delay={delay} style={{ flexGrow: 1 }}>
       <Pressable onPress={() => { tick(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}
-        style={({ pressed, hovered }: PressState) => [u.tile, accent && u.tileAccent, (hovered || pressed) && u.tileHover, pressed && { transform: [{ scale: 0.99 }] }]}>
-        {({ hovered }: PressState) => (
-          <>
-            <Text style={[u.tileTag, accent && { color: A.gold }]}>{tag}</Text>
-            <Text style={u.tileTitle}>{title}</Text>
-            <Text style={u.small}>{text}</Text>
-            <View style={[u.tileArrow, hovered && { borderColor: A.gold, transform: [{ translateX: 3 }] }]}>
-              <Text style={{ color: hovered ? A.gold : C.ink, fontSize: 14 }}>→</Text>
-            </View>
-          </>
-        )}
+        onHoverIn={() => to(1)} onHoverOut={() => to(0)} onPressIn={() => to(1)} onPressOut={() => to(0)}
+        style={({ pressed }: PressState) => [u.tile, accent && u.tileAccent, pressed && { transform: [{ scale: 0.995 }] }]}>
+        <Corners color={accent ? A.gold : H.lineStrong} />
+        <Text style={[u.tileTag, accent && { color: A.gold }]}>{tag}</Text>
+        <Text style={u.tileTitle}>{title}</Text>
+        <Text style={u.small}>{text}</Text>
+        <Animated.Text style={[u.tileArrow, { opacity: hover.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }), transform: [{ translateX: hover.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }) }, { translateY: hover.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] }]}>↗</Animated.Text>
+        <Animated.View pointerEvents="none" style={[u.tileRule, { transform: [{ scaleX: hover }] }]} />
       </Pressable>
     </FadeIn>
   );
@@ -231,14 +249,14 @@ export function Orb({ size = 140 }: { size?: number }) {
     <View style={{ width: size, height: size }} accessible={false}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity, transform: [{ scale }] }]}>
         <Svg width={size} height={size} viewBox="0 0 100 100">
-          {GLOW.map(([r, o], i) => <Circle key={r} cx={50} cy={50} r={r} fill={i < 10 ? A.violet : i < 18 ? A.pink : "#E9F9FF"} fillOpacity={o * 1.6} />)}
-          <Circle cx={50} cy={50} r={29} fill="none" stroke={A.cyan} strokeOpacity={0.5} strokeWidth={0.5} />
+          {GLOW.map(([r, o]) => <Circle key={r} cx={50} cy={50} r={r} fill="#F2EEE6" fillOpacity={o} />)}
+          <Circle cx={50} cy={50} r={29} fill="none" stroke="#F2EEE6" strokeOpacity={0.45} strokeWidth={0.5} />
         </Svg>
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
         <Svg width={size} height={size} viewBox="0 0 100 100">
-          <Circle cx={50} cy={50} r={44} fill="none" stroke={A.gold} strokeOpacity={0.45} strokeWidth={0.35} strokeDasharray="0.6 2.4" />
-          <Circle cx={50} cy={6} r={1.6} fill={A.cyan} />
+          <Circle cx={50} cy={50} r={44} fill="none" stroke={C.ink} strokeOpacity={0.3} strokeWidth={0.35} strokeDasharray="0.6 2.4" />
+          <Circle cx={50} cy={6} r={1.4} fill={A.gold} />
         </Svg>
       </Animated.View>
     </View>
@@ -248,32 +266,25 @@ export function Orb({ size = 140 }: { size?: number }) {
 const GLOW: [number, number][] = Array.from({ length: 24 }, (_, i) => [40 - i * 1.55, 0.01 + 0.0014 * i * i / 4] as [number, number]);
 
 const s = StyleSheet.create({
-  blob: { position: "absolute", width: 560, height: 560, borderRadius: 280 },
-  // A faint 56px grid that fades out towards the bottom of the screen.
-  grid: {
-    position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
-    backgroundImage: "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
-    backgroundSize: "56px 56px",
-    maskImage: "linear-gradient(to bottom, black 0%, transparent 75%)",
-    WebkitMaskImage: "linear-gradient(to bottom, black 0%, transparent 75%)",
+  ticks: {
+    position: "absolute", left: 0, right: 0, bottom: 0, height: 5,
+    backgroundImage: "repeating-linear-gradient(90deg, rgba(236,234,228,0.28) 0 1px, transparent 1px 8px)",
   } as ViewStyle,
 });
 
-const lift = FROST;
-
 export const u = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg, overflow: "hidden" },
+  root: { flex: 1, backgroundColor: web ? "transparent" : C.bg, overflow: "hidden" },
   page: { paddingHorizontal: 20, alignItems: "center" },
   inner: { width: "100%", gap: 16 },
-  bar: { width: "100%", flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 22, minHeight: 44 },
-  back: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", borderColor: H.line, borderWidth: 1, backgroundColor: H.glass },
+  bar: { width: "100%", flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 10, minHeight: 44 },
+  back: { width: 36, height: 36, borderRadius: RADIUS, alignItems: "center", justifyContent: "center", borderColor: H.line, borderWidth: 1, backgroundColor: H.glass },
   barTitle: { ...label, color: C.mute, flexShrink: 1 },
-  tag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: H.glass },
-  tagDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: A.cyan, boxShadow: `0 0 8px ${A.cyan}` } as ViewStyle,
+  tag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, borderColor: H.line, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: H.glass },
+  tagDot: { width: 5, height: 5, backgroundColor: A.gold },
   tagText: { ...label, fontSize: 9.5, color: C.body },
-  h1: { color: C.ink, fontFamily: F.serif, fontSize: 44, fontWeight: "400", letterSpacing: -0.6, lineHeight: 47 },
-  em: { fontFamily: F.serif, fontStyle: "italic", color: A.goldHi, fontWeight: "400" },
-  card: { backgroundColor: H.glass, borderColor: H.line, borderWidth: 1, borderRadius: 22, padding: 20, gap: 14, ...lift },
+  h1: { color: C.ink, fontFamily: F.serif, fontSize: 46, fontWeight: "400", letterSpacing: -0.8, lineHeight: 48 },
+  em: { fontFamily: F.serif, fontStyle: "italic", color: A.gold, fontWeight: "400" },
+  card: { backgroundColor: H.glass, borderColor: H.line, borderWidth: 1, borderRadius: RADIUS, padding: 20, gap: 14, ...FROST },
   cardDark: { backgroundColor: C.ink, borderColor: C.ink },
   cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10 },
   cardTitle: { ...label, color: C.mute, flexShrink: 1 },
@@ -281,19 +292,18 @@ export const u = StyleSheet.create({
   rowTitle: { color: C.ink, fontSize: 14.5, fontWeight: "600" },
   body: { color: C.body, fontSize: 15, lineHeight: 23 },
   small: { color: C.mute, fontSize: 13, lineHeight: 20 },
-  btn: { height: 52, borderRadius: 14, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  btnNeon: { boxShadow: "0 10px 34px -10px rgba(168,85,247,0.75), inset 0 1px 0 rgba(255,255,255,0.3)" } as ViewStyle,
-  btnHover: { opacity: 0.92 },
-  btnGhost: { backgroundColor: H.glass, borderColor: H.line, borderWidth: 1, ...FROST },
+  btn: { flexDirection: "row", backgroundColor: C.ink, height: 52, borderRadius: RADIUS, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
+  btnHover: { backgroundColor: "#FFFFFF" },
+  btnGhost: { backgroundColor: H.glass, borderColor: H.line, borderWidth: 1 },
   ghostHover: { borderColor: H.lineStrong, backgroundColor: H.glassHi },
-  btnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600", letterSpacing: 0.1 },
-  chip: { borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: H.glass },
-  chipOn: { backgroundColor: C.ink, borderColor: C.ink, boxShadow: `0 0 18px -4px ${A.violet}` } as ViewStyle,
+  btnText: { color: C.onInk, fontSize: 14.5, fontWeight: "600", letterSpacing: 0.2 },
+  chip: { borderColor: H.line, borderWidth: 1, borderRadius: RADIUS, paddingVertical: 8, paddingHorizontal: 13, backgroundColor: H.glass },
+  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
   chipText: { color: C.body, fontSize: 13, fontWeight: "500" },
-  tile: { borderColor: H.line, borderWidth: 1, borderRadius: 22, padding: 22, paddingRight: 64, gap: 8, backgroundColor: H.glass, ...lift },
-  tileAccent: { borderColor: "rgba(167,139,250,0.45)", backgroundColor: "rgba(124,92,255,0.08)", boxShadow: "0 0 40px -16px rgba(168,85,247,0.7), inset 0 1px 0 rgba(255,255,255,0.1)" } as ViewStyle,
-  tileHover: { borderColor: H.lineStrong, backgroundColor: H.glassHi },
+  tile: { borderColor: H.line, borderWidth: 1, borderRadius: RADIUS, padding: 22, paddingRight: 60, gap: 8, backgroundColor: H.glass, overflow: "visible", ...FROST },
+  tileAccent: { borderColor: "rgba(229,83,61,0.35)" },
   tileTag: { ...label, fontSize: 9.5, color: C.mute },
-  tileTitle: { color: C.ink, fontFamily: F.serif, fontSize: 27, fontWeight: "400", letterSpacing: -0.2, lineHeight: 31 },
-  tileArrow: { position: "absolute", right: 18, top: 18, width: 34, height: 34, borderRadius: 17, borderColor: H.line, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  tileTitle: { color: C.ink, fontFamily: F.serif, fontSize: 28, fontWeight: "400", letterSpacing: -0.3, lineHeight: 31 },
+  tileArrow: { position: "absolute", right: 20, top: 16, color: C.ink, fontSize: 18 },
+  tileRule: { position: "absolute", left: 0, right: 0, bottom: -1, height: 1, backgroundColor: A.gold, transformOrigin: "left" } as ViewStyle,
 });

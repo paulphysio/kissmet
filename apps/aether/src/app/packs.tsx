@@ -1,19 +1,20 @@
 // Pick a pack: your sign's Tết pack, its size, then pull (paid on devnet, or a
-// free practice pull that needs no wallet). Wide screens show the pack on a
-// lit stage beside the controls.
+// free practice pull that needs no wallet). Wide screens show the 3D pack on an
+// instrument plate beside the controls.
 import { useMemo, useState } from "react";
 import { Linking, Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import { router } from "expo-router";
-import { signOf, type Sign } from "@kissmet/engine";
+import { SIGNS, signOf, type Sign } from "@kissmet/engine";
 import { Text } from "@/components/text";
-import { Em, FadeIn, H1, Page, u, useWide } from "@/components/ui";
-import { Cta, DevnetBadge, Envelope, Ghost, MONO, OddsPanel, p, SignPicker, TIER_NAME, TierPicker, WalletPill } from "@/components/packs";
+import { Corners, Em, FadeIn, H1, Page, u, useWide } from "@/components/ui";
+import { Pack3D } from "@/three/Pack3D";
+import { Cta, DevnetBadge, GLYPH, Ghost, MONO, OddsPanel, p, SignPicker, TIER_NAME, TierPicker, WalletPill } from "@/components/packs";
 import { poolFor, type Tier } from "@/lib/gacha";
 import { LAMPORTS_PER_SOL, LAMPORTS_PER_USD, TREASURY } from "@/lib/solana";
 import { chartOf, useStore } from "@/lib/store";
 import { usePulls } from "@/lib/pulls";
 import { connect, disconnect, refreshBalance, useWallet } from "@/lib/wallet";
-import { A, C, F, H, label } from "@/lib/theme";
+import { A, C, F, H, label, RADIUS, signSky } from "@/lib/theme";
 
 const FAUCET = "https://faucet.solana.com";
 
@@ -61,10 +62,16 @@ export default function Packs() {
     </FadeIn>
   ) : null;
 
+  const sky = signSky(SIGNS.indexOf(sign));
   const stage = (
     <View style={[s.stage, wide && s.stageWide]}>
-      <View pointerEvents="none" style={[s.halo, wide && { width: 520, height: 520, borderRadius: 260 }]} />
-      <Envelope sign={sign} w={wide ? 230 : 168} label="LÌ XÌ · MMXXVII" />
+      <Corners />
+      <View style={s.readout}>
+        <Text style={s.read}>{GLYPH[sign]} {sign.toUpperCase()} · LON {sky.band}</Text>
+        <Text style={s.read}>RA {sky.ra} · DEC {sky.dec}</Text>
+      </View>
+      <Pack3D sign={sign} height={wide ? 430 : 320} fallbackW={wide ? 230 : 168} />
+      <Text style={[s.read, { color: C.faint }]}>{Platform.OS === "web" ? "Move to tilt the pack" : "Sealed until you pull"}</Text>
       <View style={s.caption}>
         <Text style={s.edition}>Tết edition · {TIER_NAME[tier]}</Text>
         <Text style={s.packTitle}>{sign} Cosmic Pack</Text>
@@ -133,18 +140,17 @@ export default function Packs() {
   );
 }
 
-const blur = Platform.OS === "web" ? { filter: "blur(60px)" } : {};
-
 const s = StyleSheet.create({
   cols: { flexDirection: "row", gap: 48, alignItems: "flex-start", paddingTop: 12 },
-  stage: { alignItems: "center", gap: 22, paddingVertical: 28, borderRadius: 26, borderColor: H.line, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.015)", overflow: "hidden", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)" } as ViewStyle,
-  stageWide: { paddingVertical: 48 },
-  halo: { position: "absolute", top: "8%", width: 340, height: 340, borderRadius: 170, backgroundColor: A.gold, opacity: 0.07, ...blur } as ViewStyle,
+  stage: { alignItems: "center", gap: 10, paddingTop: 16, paddingBottom: 26, borderRadius: RADIUS, borderColor: H.line, borderWidth: 1, backgroundColor: "rgba(12,12,15,0.4)" } as ViewStyle,
+  stageWide: { paddingBottom: 36 },
+  readout: { alignSelf: "stretch", flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, flexWrap: "wrap", gap: 6 },
+  read: { ...label, fontSize: 9.5, color: C.mute },
   caption: { alignItems: "center", gap: 8, paddingHorizontal: 16 },
   edition: { ...label, fontSize: 9.5, color: A.gold },
   packTitle: { color: C.ink, fontSize: 30, fontFamily: F.serif, letterSpacing: -0.2 },
   pool: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, maxWidth: 420 },
-  poolChip: { color: C.body, fontSize: 11, borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  poolChip: { color: C.body, fontSize: 11, borderColor: H.line, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: 9, paddingVertical: 3 },
   links: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
   link: { color: A.gold, fontSize: 13 },
   err: { color: A.down, fontSize: 13 },

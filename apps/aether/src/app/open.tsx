@@ -4,7 +4,8 @@ import { Text } from "@/components/text";
 import { router, useLocalSearchParams } from "expo-router";
 import { SIGNS, type Sign } from "@kissmet/engine";
 import { Em, FadeIn, H1, Page, u } from "@/components/ui";
-import { Cta, Envelope, p } from "@/components/packs";
+import { Cta, p } from "@/components/packs";
+import { Pack3D } from "@/three/Pack3D";
 import { findPull, usePulls } from "@/lib/pulls";
 import { short } from "@/lib/solana";
 import { A, C, F, H } from "@/lib/theme";
@@ -43,7 +44,7 @@ export default function Open() {
       </FadeIn>
       <FadeIn delay={120} style={s.stage}>
         <View pointerEvents="none" style={[s.halo, Platform.OS === "web" ? ({ filter: "blur(60px)" } as object) : null]} />
-        <Envelope sign={sign} w={190} label="LÌ XÌ · MMXXVII" shake={!opened} />
+        <Pack3D sign={sign} height={340} fallbackW={190} shake={!opened} />
       </FadeIn>
       {note ? (
         <FadeIn delay={200} style={s.noteCard}>
@@ -60,10 +61,10 @@ export default function Open() {
 
 const s = StyleSheet.create({
   center: { alignItems: "center", gap: 14, paddingTop: 8 },
-  badge: { flexDirection: "row", alignItems: "center", gap: 8, borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  badge: { flexDirection: "row", alignItems: "center", gap: 8, borderColor: H.line, borderWidth: 1, borderRadius: 3, paddingHorizontal: 12, paddingVertical: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   stage: { alignItems: "center", justifyContent: "center", height: 330 },
   halo: { position: "absolute", width: 300, height: 300, borderRadius: 150, backgroundColor: A.gold, opacity: 0.1 },
-  noteCard: { borderColor: "rgba(167,139,250,0.4)", borderWidth: 1, borderRadius: 22, padding: 22, backgroundColor: "rgba(124,92,255,0.08)" },
+  noteCard: { borderColor: "rgba(167,139,250,0.4)", borderWidth: 1, borderRadius: 3, padding: 22, backgroundColor: "rgba(124,92,255,0.08)" },
   note: { color: C.ink, fontSize: 22, fontFamily: F.serif, fontStyle: "italic", lineHeight: 29, textAlign: "center" },
 });

@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { SIGNS, type Sign } from "@kissmet/engine";
-import { Em, FadeIn, H1, Page, SOFT, useLoop, useReducedMotion, useWide, u } from "@/components/ui";
+import { Corners, Em, FadeIn, H1, Page, SOFT, useLoop, useReducedMotion, useWide, u } from "@/components/ui";
 import { CountUp, Cta, Envelope, Ghost, MONO, p, RarityTag } from "@/components/packs";
 import { cashOutValue, drawExact, drawPull, RARITY_COLOR, seedFrom, TIERS, type Pull, type Tier } from "@/lib/gacha";
 import { addPull, findPull, setPayout, setStatus, usePulls, type PullMode, type SavedPull } from "@/lib/pulls";
@@ -15,13 +15,15 @@ import { claimTokens, payoutOn, tokenAmount } from "@/lib/payout";
 import { sha256, utf8 } from "@/lib/sha256";
 import { b58decode, checkPayment, confirm, explorerTx, isAddress, LAMPORTS_PER_USD, pay, short } from "@/lib/solana";
 import { account, refreshBalance, useWallet } from "@/lib/wallet";
-import { A, C, F, H, tint } from "@/lib/theme";
+import { A, C, F, H, RADIUS, tint } from "@/lib/theme";
+import { Pack3D } from "@/three/Pack3D";
+import { Relic3D } from "@/three/Relic3D";
 
 type Phase = "pay" | "confirm" | "check" | "rip" | "reveal" | "error";
 
 const HINT: Record<Pull["rarity"], string> = {
   Common: "A soft glow…",
-  Rare: "A cyan light.",
+  Rare: "A cool steel light.",
   Epic: "Violet. This one’s big.",
   Legend: "Something golden…",
 };
@@ -100,7 +102,7 @@ export default function PullScreen() {
   const again = () => router.replace({ pathname: "/pull", params: { mode: mode === "paid" ? "paid" : "practice", sign, tier: String(tier) } });
 
   return (
-    <Page title={mode === "gift" ? "Lì xì" : `${sign} pack · $${tier}`} wide={wide && phase === "reveal"}>
+    <Page title={mode === "gift" ? "Lì xì" : `${sign} pack · $${tier}`} wide={wide && phase === "reveal"} resetKey={phase}>
       {phase === "pay" ? <Waiting title="Approve in your wallet" text={`Pay ${(tier * LAMPORTS_PER_USD / 1e9).toFixed(2)} devnet SOL for a $${tier} ${sign} pack.`} sign={sign} /> : null}
       {phase === "confirm" ? <Waiting title="Confirming on devnet" text="Usually a few seconds." sign={sign} /> : null}
       {phase === "check" ? <Waiting title="Checking the gift" text="Making sure it was really paid for, on devnet." sign={sign} /> : null}
@@ -152,6 +154,7 @@ function Rip({ saved, onOpen }: { saved: SavedPull; onOpen: () => void }) {
     Haptics.notificationAsync(big ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning).catch(() => {});
     if (reduced) { onOpen(); return; }
     setTearing(true);
+    if (web) return; // the 3D pack runs its own tear and calls onOpen
     Animated.timing(t, { toValue: 1, duration: 1100, easing: Easing.bezier(0.6, 0, 0.2, 1), useNativeDriver: true }).start(() => onOpen());
   };
 
@@ -171,8 +174,10 @@ function Rip({ saved, onOpen }: { saved: SavedPull; onOpen: () => void }) {
         <Text style={[s.statusText, MONO]}>{saved.sig ? `Confirmed · ${short(saved.sig)}` : "Practice pull · no payment"}</Text>
       </View>
       <View style={[s.stage, { height: H0 + 90 }]}>
-        <Animated.View pointerEvents="none" style={[s.halo, { backgroundColor: color, opacity: reduced ? 0.18 : halo, transform: [{ scale: haloScale }] }, blur(60)]} />
-        {tearing ? (
+        {web ? null : <Animated.View pointerEvents="none" style={[s.halo, { backgroundColor: color, opacity: reduced ? 0.18 : halo, transform: [{ scale: haloScale }] }, blur(60)]} />}
+        {web ? (
+          <Pack3D sign={saved.sign} height={H0 + 90} glow={color} shake tearing={tearing} onTorn={onOpen} fallbackW={W0} />
+        ) : tearing ? (
           <View style={{ width: W0, height: H0 }}>
             {/* The pack splits along a seam of light. */}
             <Animated.View style={{ position: "absolute", top: 0, width: W0, height: H0 / 2, overflow: "hidden", opacity: halfFade, transform: [{ translateY: apart.interpolate({ inputRange: [0, 1], outputRange: [0, -H0 * 0.16] }) }, { rotate: apart.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-5deg"] }) }] }}>
@@ -192,7 +197,7 @@ function Rip({ saved, onOpen }: { saved: SavedPull; onOpen: () => void }) {
       </View>
       <View style={{ alignItems: "center", gap: 8 }}>
         <Text style={[s.hint, { color }]}>{HINT[saved.pull.rarity]}</Text>
-        <Text style={[u.small, { textAlign: "center", maxWidth: 320 }]}>The light shows the tier before the stock: silver, cyan, violet, gold.</Text>
+        <Text style={[u.small, { textAlign: "center", maxWidth: 320 }]}>The light shows the tier before the stock: silver, steel, violet, gold.</Text>
       </View>
       <View style={{ width: "100%", gap: 10, opacity: tearing ? 0.3 : 1 }}>
         <Cta onPress={open} disabled={tearing} color={C.ink}>Tear it open</Cta>
@@ -235,7 +240,7 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
       <View pointerEvents="none" style={[s.revealHalo, { backgroundColor: color }, blur(70)]} />
       <LinearGradient colors={[tint(color, 0.85), tint(color, 0.12), tint(color, 0.5)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.frameEdge, { boxShadow: `0 30px 80px -30px ${tint(color, 0.6)}` } as ViewStyle]}>
         <View style={s.frame}>
-          <LinearGradient colors={["#16112F", "#0A0818"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["#141417", "#0A0A0C"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
           <View style={s.cardHead}>
             <RarityTag rarity={pull.rarity} />
             <Text style={[p.small, MONO]}>{cur.sign} · ${cur.tier}</Text>
@@ -307,8 +312,9 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
       {/* On desktop the card sits on its own lit stage, like a piece in a vitrine. */}
       <View style={s.vitrine}>
         <LinearGradient colors={[tint(color, 0.1), "rgba(255,255,255,0.012)", "rgba(0,0,0,0)"]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={[s.vitrineHalo, { backgroundColor: color }, blur(90)]} />
-        <View pointerEvents="none" style={[s.floor, { backgroundColor: tint(color, 0.35) }, blur(24)]} />
+        <Corners />
+        <Relic3D seed={pull.seed} rarity={pull.rarity} height={330} />
+        <Text style={[p.tag, { color: C.faint, marginBottom: 18 }]}>Relic · generated from seed {pull.seed.slice(0, 10)}…</Text>
         <View style={{ width: "100%", maxWidth: 420 }}>{card}</View>
       </View>
       <View style={{ flex: 1, gap: 22, paddingTop: 28 }}>
@@ -320,7 +326,7 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
       </View>
     </View>
   ) : (
-    <View style={{ gap: 18 }}>{card}{actions}</View>
+    <View style={{ gap: 18 }}>{web ? <Relic3D seed={pull.seed} rarity={pull.rarity} height={260} /> : null}{card}{actions}</View>
   );
 }
 
@@ -404,9 +410,9 @@ function Tokens({ cur }: { cur: SavedPull }) {
 
 const s = StyleSheet.create({
   cols: { flexDirection: "row", gap: 56, alignItems: "flex-start", paddingTop: 12 },
-  vitrine: { flex: 1.15, minHeight: 600, borderRadius: 32, borderWidth: 1, borderColor: H.line, backgroundColor: "rgba(255,255,255,0.015)", alignItems: "center", justifyContent: "center", padding: 48, overflow: "hidden" },
+  vitrine: { flex: 1.15, minHeight: 600, borderRadius: RADIUS, borderWidth: 1, borderColor: H.line, backgroundColor: "rgba(12,12,15,0.4)", alignItems: "center", justifyContent: "center", padding: 32 },
   vitrineHalo: { position: "absolute", width: 420, height: 420, borderRadius: 210, opacity: 0.14 },
-  floor: { position: "absolute", bottom: 70, width: "60%", height: 22, borderRadius: 999, opacity: 0.5 },
+  floor: { position: "absolute", bottom: 70, width: "60%", height: 22, borderRadius: 3, opacity: 0.5 },
   center: { alignItems: "center", gap: 16, paddingTop: 12 },
   stage: { width: "100%", height: 340, alignItems: "center", justifyContent: "center" },
   halo: { position: "absolute", width: 320, height: 320, borderRadius: 160 },
@@ -415,12 +421,12 @@ const s = StyleSheet.create({
   errTitle: { color: A.down, fontSize: 32, fontFamily: F.serif },
   progress: { width: 160, height: 2, borderRadius: 1, backgroundColor: H.line, overflow: "hidden" },
   progressRun: { width: 60, height: 2, backgroundColor: A.gold },
-  status: { flexDirection: "row", alignItems: "center", gap: 9, borderColor: H.line, borderWidth: 1, backgroundColor: H.glass, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  status: { flexDirection: "row", alignItems: "center", gap: 9, borderColor: H.line, borderWidth: 1, backgroundColor: H.glass, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 8 },
   statusText: { color: C.body, fontSize: 11 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   revealHalo: { position: "absolute", top: "15%", left: "15%", width: "70%", height: "70%", borderRadius: 400, opacity: 0.16 },
-  frameEdge: { borderRadius: 26, padding: 1 },
-  frame: { borderRadius: 25, padding: 22, gap: 14, overflow: "hidden" },
+  frameEdge: { borderRadius: 3, padding: 1 },
+  frame: { borderRadius: 3, padding: 22, gap: 14, overflow: "hidden" },
   cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   item: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingTop: 10 },
   itemRule: { borderTopWidth: 1, borderTopColor: H.line },
@@ -428,7 +434,7 @@ const s = StyleSheet.create({
   usd: { color: C.ink, fontSize: 17 },
   stats: { flexDirection: "row", gap: 12, borderTopColor: H.line, borderTopWidth: 1, paddingTop: 14 },
   stat: { color: C.ink, fontSize: 24, fontWeight: "500" },
-  badge: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.03)", borderColor: H.line, borderWidth: 1, borderRadius: 14, padding: 12 },
+  badge: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.03)", borderColor: H.line, borderWidth: 1, borderRadius: 3, padding: 12 },
   tarot: { width: 30, height: 42, borderRadius: 5, borderWidth: 1, borderColor: tint(A.gold, 0.6), alignItems: "center", justifyContent: "center", backgroundColor: "#0A0820" },
   badgeTitle: { color: C.ink, fontSize: 15, fontFamily: F.serif },
   note: { color: C.ink, fontSize: 20, fontFamily: F.serif, fontStyle: "italic", lineHeight: 26 },
@@ -441,5 +447,5 @@ const s = StyleSheet.create({
   tokRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingVertical: 2 },
   tokSym: { color: C.ink, fontSize: 16, fontWeight: "600" },
   tokAmt: { color: C.ink, fontSize: 14 },
-  input: { borderColor: H.line, borderWidth: 1, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.35)", color: C.ink, fontSize: 14, paddingHorizontal: 14, paddingVertical: 13, fontFamily: F.mono },
+  input: { borderColor: H.line, borderWidth: 1, borderRadius: 3, backgroundColor: "rgba(0,0,0,0.35)", color: C.ink, fontSize: 14, paddingHorizontal: 14, paddingVertical: 13, fontFamily: F.mono },
 });

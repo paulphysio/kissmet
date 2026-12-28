@@ -1,47 +1,47 @@
-// Aether's look: deep space black, frosted glass panels, and a neon gradient
-// (violet → magenta → cyan) for accents. Serif for headlines, Inter for text,
-// mono for numbers.
+// Aether's look: an astronomical instrument at night. Ink-black, starlight
+// white, hairline rulers and corner marks, and one accent, the vermilion of a
+// lì xì. The colour comes from light in the 3D objects, not from the interface.
+// Serif for headlines, Inter for text, mono for readouts.
 import { Platform, type ViewStyle } from "react-native";
 
 export const C = {
-  bg: "#05040C",
-  card: "#0C0A18",
-  raised: "#13102A",
-  edge: "#221D3D",
-  ink: "#F1EFFA",
-  body: "#CBC7DD",
-  mute: "#8C87A6",
-  faint: "#5A5673",
-  onInk: "#0A0816",
+  bg: "#08080A",
+  card: "#0E0E11",
+  raised: "#141417",
+  edge: "#232327",
+  ink: "#ECEAE4",
+  body: "#BDBAB2",
+  mute: "#86837B",
+  faint: "#57554F",
+  onInk: "#0B0B0D",
 };
 
-/** Hairlines and glass, as rgba so they sit on any background. */
+/** Hairlines and fills, as rgba so they sit on the star field. */
 export const H = {
-  line: "rgba(255,255,255,0.09)",
-  lineStrong: "rgba(255,255,255,0.2)",
-  glass: "rgba(255,255,255,0.045)",
-  glassHi: "rgba(255,255,255,0.08)",
+  line: "rgba(236,234,228,0.11)",
+  lineStrong: "rgba(236,234,228,0.26)",
+  glass: "rgba(12,12,15,0.62)",
+  glassHi: "rgba(236,234,228,0.05)",
 };
 
 /**
- * The accent. The old "gold" names now hold the neon violet so every screen
- * picks it up; cyan and pink complete the gradient.
+ * The accent. `gold` is the old name, kept so every screen picks the new
+ * colour up: it now holds vermilion.
  */
 export const A = {
-  gold: "#A78BFA",
-  goldHi: "#D9C8FF",
-  goldDeep: "#6D4AE8",
-  goldSoft: "rgba(167,139,250,0.14)",
-  violet: "#8B5CF6",
-  pink: "#E44CD8",
-  cyan: "#22D3EE",
-  up: "#5EEAD4",
-  down: "#FB7185",
+  gold: "#E5533D",
+  goldHi: "#F07A63",
+  goldDeep: "#A8321F",
+  goldSoft: "rgba(229,83,61,0.12)",
+  /** Gold foil, only on the pack itself. */
+  foil: "#D8B46E",
+  up: "#9CCFB2",
+  down: "#E58A78",
+  // Kept for older imports; all map onto the restrained palette.
+  violet: "#ECEAE4",
+  pink: "#E5533D",
+  cyan: "#ECEAE4",
 };
-
-/** The neon gradient, for buttons, borders and headline text. */
-export const NEON = ["#7C5CFF", "#D946EF", "#22D3EE"] as const;
-export const NEON_CSS = "linear-gradient(100deg, #9B7BFF 0%, #E46CF0 48%, #4FE0F5 100%)";
 
 const web = Platform.OS === "web";
 /** Font stacks. The web loads Inter, Instrument Serif and JetBrains Mono from /fonts. */
@@ -51,10 +51,11 @@ export const F = {
   mono: web ? "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : Platform.OS === "ios" ? "Menlo" : "monospace",
 };
 
-/** Frosted glass: blurs what's behind it on the web; a plain translucent panel elsewhere. */
-export const FROST = (web
-  ? { backdropFilter: "blur(18px) saturate(160%)", WebkitBackdropFilter: "blur(18px) saturate(160%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 50px -30px rgba(0,0,0,0.8)" }
-  : {}) as ViewStyle;
+/** Panels: a dark veil over the stars with a faint blur, no glossy glass. */
+export const FROST = (web ? { backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" } : {}) as ViewStyle;
+
+/** Corner radius for panels and buttons: nearly square, like instrument plates. */
+export const RADIUS = 3;
 
 /** A colour at some opacity: tint("#ffffff", 0.1). Takes "#rrggbb". */
 export function tint(hex: string, a: number) {
@@ -63,11 +64,29 @@ export function tint(hex: string, a: number) {
 }
 
 /** Small tracked capitals, for section labels. */
-export const label = { fontFamily: F.sans, fontSize: 10.5, letterSpacing: 2.4, fontWeight: "600" as const, textTransform: "uppercase" as const };
+export const label = { fontFamily: F.mono, fontSize: 10, letterSpacing: 1.8, fontWeight: "500" as const, textTransform: "uppercase" as const };
 
-/** Older names used by the pack screens, mapped onto the new palette. */
+/**
+ * Where a sign sits in the sky: its band of ecliptic longitude and the right
+ * ascension and declination of the band's middle (obliquity 23.44°).
+ */
+export function signSky(index: number) {
+  const lam = (index * 30 + 15) * (Math.PI / 180);
+  const eps = 23.4393 * (Math.PI / 180);
+  let ra = Math.atan2(Math.sin(lam) * Math.cos(eps), Math.cos(lam)) * (12 / Math.PI);
+  if (ra < 0) ra += 24;
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lam)) * (180 / Math.PI);
+  const h = Math.floor(ra), m = Math.round((ra - h) * 60);
+  return {
+    band: `${index * 30}°–${index * 30 + 30}°`,
+    ra: `${String(h).padStart(2, "0")}h ${String(m % 60).padStart(2, "0")}m`,
+    dec: `${dec >= 0 ? "+" : "−"}${Math.abs(dec).toFixed(1)}°`,
+  };
+}
+
+/** Older names used by the pack screens, mapped onto the palette. */
 export const W = {
-  violet: A.violet,
+  violet: C.ink,
   green: A.gold,
   gold: A.gold,
   red: "#7E2630",

@@ -89,10 +89,10 @@ const lift = { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)" } as ViewStyle;
 
 const s = StyleSheet.create({
   stats: { flexDirection: "row", gap: 10 },
-  stat: { flex: 1, borderColor: H.line, borderWidth: 1, borderRadius: 18, backgroundColor: H.glass, padding: 16, gap: 8, ...lift },
+  stat: { flex: 1, borderColor: H.line, borderWidth: 1, borderRadius: 3, backgroundColor: H.glass, padding: 16, gap: 8, ...lift },
   statNum: { color: C.ink, fontSize: 20, fontWeight: "500" },
   grid: { gap: 12 },
-  row: { borderWidth: 1, borderRadius: 20, backgroundColor: H.glass, padding: 18, gap: 12, overflow: "hidden", ...lift },
+  row: { borderWidth: 1, borderRadius: 3, backgroundColor: H.glass, padding: 18, gap: 12, overflow: "hidden", ...lift },
   glow: { position: "absolute", top: -60, right: -60, width: 140, height: 140, borderRadius: 70, opacity: 0.08 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   tickers: { color: C.ink, fontSize: 26, fontFamily: F.serif },

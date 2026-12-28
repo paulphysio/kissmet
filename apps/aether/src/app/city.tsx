@@ -111,8 +111,8 @@ export default function CityPicker() {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.bg },
   searchRow: { margin: 16, marginBottom: 8, justifyContent: "center" },
-  input: { backgroundColor: C.card, color: C.ink, borderColor: C.edge, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingRight: 44, paddingVertical: 12, fontSize: 17 },
-  clear: { position: "absolute", right: 12, width: 28, height: 28, borderRadius: 14, backgroundColor: C.edge, alignItems: "center", justifyContent: "center" },
+  input: { backgroundColor: C.card, color: C.ink, borderColor: C.edge, borderWidth: 1, borderRadius: 3, paddingHorizontal: 14, paddingRight: 44, paddingVertical: 12, fontSize: 17 },
+  clear: { position: "absolute", right: 12, width: 28, height: 28, borderRadius: 3, backgroundColor: C.edge, alignItems: "center", justifyContent: "center" },
   clearText: { color: C.ink, fontSize: 18, lineHeight: 20 },
   section: { color: C.mute, fontSize: 13, fontWeight: "600", paddingHorizontal: 16, paddingVertical: 8 },
   row: { paddingHorizontal: 16, paddingVertical: 12, borderBottomColor: C.edge, borderBottomWidth: StyleSheet.hairlineWidth },

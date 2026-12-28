@@ -6,11 +6,12 @@ import { Platform, Pressable, Share, StyleSheet, TextInput, View } from "react-n
 import { Text } from "@/components/text";
 import type { Sign } from "@kissmet/engine";
 import { Em, FadeIn, H1, Page, tick, u, useWide } from "@/components/ui";
-import { Cta, Envelope, Ghost, MONO, p, SignPicker, TierPicker } from "@/components/packs";
+import { Cta, Ghost, MONO, p, SignPicker, TierPicker } from "@/components/packs";
 import type { Tier } from "@/lib/gacha";
 import { confirm, LAMPORTS_PER_USD, pay, TREASURY } from "@/lib/solana";
 import { account, refreshBalance, useWallet } from "@/lib/wallet";
 import { A, C, F, H } from "@/lib/theme";
+import { Pack3D } from "@/three/Pack3D";
 
 const SITE = "https://physionerdy-aether.expo.app";
 const nonce = () => Array.from({ length: 6 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0")).join("");
@@ -69,7 +70,7 @@ export default function Gift() {
   const preview = (
     <View style={s.preview}>
       <View pointerEvents="none" style={[s.halo, Platform.OS === "web" ? ({ filter: "blur(60px)" } as object) : null]} />
-      <Envelope sign={sign} w={wide ? 220 : 150} label={`$${tier} · LÌ XÌ`} />
+      <Pack3D sign={sign} height={wide ? 380 : 280} fallbackW={wide ? 220 : 150} />
       {note.trim() ? <Text style={s.notePreview} numberOfLines={3}>“{note.trim()}”</Text> : <Text style={[p.small, { textAlign: "center" }]}>Your note appears here.</Text>}
       {to.trim() ? <Text style={[p.tag, { color: A.gold }]}>For {to.trim()}</Text> : null}
     </View>
@@ -150,10 +151,10 @@ export default function Gift() {
 
 const s = StyleSheet.create({
   cols: { flexDirection: "row", gap: 48, alignItems: "flex-start", paddingTop: 12 },
-  preview: { alignItems: "center", gap: 18, paddingVertical: 32, paddingHorizontal: 20, borderRadius: 26, borderColor: H.line, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.015)", overflow: "hidden", width: "100%" },
+  preview: { alignItems: "center", gap: 18, paddingVertical: 32, paddingHorizontal: 20, borderRadius: 3, borderColor: H.line, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.015)", overflow: "hidden", width: "100%" },
   halo: { position: "absolute", top: "10%", width: 320, height: 320, borderRadius: 160, backgroundColor: A.gold, opacity: 0.07 },
   notePreview: { color: C.ink, fontSize: 21, fontFamily: F.serif, fontStyle: "italic", textAlign: "center", lineHeight: 27, maxWidth: 380 },
-  input: { borderColor: H.line, borderWidth: 1, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.35)", color: C.ink, fontSize: 15, paddingHorizontal: 14, paddingVertical: 14 },
+  input: { borderColor: H.line, borderWidth: 1, borderRadius: 3, backgroundColor: "rgba(0,0,0,0.35)", color: C.ink, fontSize: 15, paddingHorizontal: 14, paddingVertical: 14 },
   kind: { color: C.ink, fontSize: 13, fontWeight: "500" },
-  link: { color: C.mute, fontSize: 12, borderColor: H.line, borderWidth: 1, borderRadius: 14, padding: 14, backgroundColor: "rgba(0,0,0,0.35)" },
+  link: { color: C.mute, fontSize: 12, borderColor: H.line, borderWidth: 1, borderRadius: 3, padding: 14, backgroundColor: "rgba(0,0,0,0.35)" },
 });
