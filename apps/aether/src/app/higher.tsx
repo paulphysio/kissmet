@@ -1,6 +1,7 @@
 // Higher self: soul direction from the nodes and planets, then the numbers.
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/text";
 import { Redirect } from "expo-router";
 import { Card, FadeIn, H1, Orb, Page, Rows, Tag, u } from "@/components/ui";
 import { higherSelf } from "@/lib/higher";

@@ -1,6 +1,7 @@
 // Life course: childhood to old age, stage by stage, across eight areas of life.
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { Redirect } from "expo-router";
 import { Card, Chip, FadeIn, H1, Page, tick, u } from "@/components/ui";
 import { DOMAINS, lifeCourse, lifeMarkers, type Domain, type LifeCourse, type Marker } from "@/lib/life";
@@ -53,7 +54,7 @@ export default function Life() {
       </Card>
 
       <Card title="This year and next" delay={120}>
-        {lc.years.map((y) => <Text key={y.year} style={u.body}><Text style={{ fontWeight: "800", color: C.ink }}>{y.year} · {y.number}</Text>  {y.text}</Text>)}
+        {lc.years.map((y) => <Text key={y.year} style={u.body}><Text style={{ fontWeight: "600", color: C.ink }}>{y.year} · {y.number}</Text>  {y.text}</Text>)}
       </Card>
 
       {lc.upcoming.length ? (
@@ -119,7 +120,7 @@ const s = StyleSheet.create({
   stageNow: { borderColor: C.ink, borderWidth: 2 },
   stageHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   ages: { ...label, fontSize: 10, color: C.mute },
-  stageName: { color: C.ink, fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
+  stageName: { color: C.ink, fontSize: 22, fontWeight: "600", letterSpacing: -0.3 },
   chev: { color: C.ink, fontSize: 26, fontWeight: "300", width: 24, textAlign: "center" },
   area: { ...label, fontSize: 10, color: C.ink },
 });

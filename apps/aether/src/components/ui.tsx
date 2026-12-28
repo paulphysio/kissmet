@@ -1,16 +1,19 @@
-// Shared pieces: the page frame, cards, buttons, chips, a fade-in and the
-// breathing orb. Motion uses React Native's Animated API and respects the
-// phone's "reduce motion" setting.
+// Shared pieces: the page frame with its slow aurora, headings, cards, buttons,
+// chips, tiles, a fade-in and the Aether orb. Motion uses React Native's Animated
+// API and respects the phone's "reduce motion" setting.
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View,
+  AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
   type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import * as Haptics from "expo-haptics";
-import { C, label, tint } from "@/lib/theme";
+import { Text } from "@/components/text";
+import { A, C, F, H, label } from "@/lib/theme";
+
+const web = Platform.OS === "web";
 
 export function useReducedMotion() {
   const [r, setR] = useState(false);
@@ -22,76 +25,104 @@ export function useReducedMotion() {
   return r;
 }
 
-const SOFT = Easing.bezier(0.2, 0.8, 0.2, 1);
+/** Laptop and tablet widths get two-column layouts. */
+export function useWide(min = 960) {
+  return useWindowDimensions().width >= min;
+}
+
+export const SOFT = Easing.bezier(0.16, 1, 0.3, 1);
 export const tick = () => { Haptics.selectionAsync().catch(() => {}); };
 
-export function FadeIn({ delay = 0, children, style }: { delay?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** Rises and fades in. */
+export function FadeIn({ delay = 0, children, style, y = 18 }: { delay?: number; children: ReactNode; style?: StyleProp<ViewStyle>; y?: number }) {
   const [v] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: reduced ? 1 : 620, delay: reduced ? 0 : delay, easing: SOFT, useNativeDriver: true }).start();
+    Animated.timing(v, { toValue: 1, duration: reduced ? 1 : 900, delay: reduced ? 0 : delay, easing: SOFT, useNativeDriver: true }).start();
   }, [v, delay, reduced]);
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [y, 0] });
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY }] }]}>{children}</Animated.View>;
 }
 
-// 24 thin layers, each adding a little light, so the glow fades smoothly to the edge.
-const GLOW: [number, number][] = Array.from({ length: 24 }, (_, i) => [48 - i * 1.9, 0.012 + 0.0016 * i * i / 4] as [number, number]);
-
-/** A glowing orb that slowly breathes: the Aether mark. */
-export function Orb({ size = 140 }: { size?: number }) {
+/** A slow loop from 0 to 1 and back, for drifting and breathing. */
+export function useLoop(ms: number) {
   const [v] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
   useEffect(() => {
     if (reduced) return;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1, duration: 3400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(v, { toValue: 0, duration: 3400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
     loop.start();
     return () => loop.stop();
-  }, [v, reduced]);
-  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] });
-  const opacity = v.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] });
+  }, [v, ms, reduced]);
+  return v;
+}
+
+/** Two soft lights drifting behind the page: champagne and a cool slate. */
+function Aurora() {
+  const a = useLoop(14000);
+  const b = useLoop(19000);
+  const blur = web ? ({ filter: "blur(90px)" } as object) : null;
   return (
-    <Animated.View style={{ width: size, height: size, opacity, transform: [{ scale }] }} accessible={false}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        {/* Stacked soft discs make the glow; gradients are unreliable on the web. */}
-        {GLOW.map(([r, o]) => <Circle key={r} cx={50} cy={50} r={r} fill="#f4f4f2" fillOpacity={o} />)}
-        <Circle cx={50} cy={50} r={30} fill="none" stroke="#f4f4f2" strokeOpacity={0.5} strokeWidth={0.6} />
-        <Circle cx={50} cy={50} r={44} fill="none" stroke="#f4f4f2" strokeOpacity={0.22} strokeWidth={0.4} />
-      </Svg>
-    </Animated.View>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Animated.View style={[s.blob, { top: -220, left: -160, backgroundColor: A.gold, opacity: web ? 0.10 : 0.05 }, blur,
+        { transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, 120] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, 60] }) }] }]} />
+      <Animated.View style={[s.blob, { top: 120, right: -220, backgroundColor: "#6C7BA8", opacity: web ? 0.10 : 0.05 }, blur,
+        { transform: [{ translateX: b.interpolate({ inputRange: [0, 1], outputRange: [0, -100] }) }, { translateY: b.interpolate({ inputRange: [0, 1], outputRange: [0, 90] }) }] }]} />
+    </View>
   );
 }
 
-/** A scrolling page with a top bar (back button and title). */
-export function Page({ title, back = true, children }: { title?: string; back?: boolean; children: ReactNode }) {
+function Chevron() {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 16 16"><Path d="M10 3 L5 8 L10 13" stroke={C.ink} strokeWidth={1.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+  );
+}
+
+/** A scrolling page with a top bar (back button, title, an optional right-hand item). */
+export function Page({ title, back = true, wide, right, children }: { title?: string; back?: boolean; wide?: boolean; right?: ReactNode; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const max = wide ? 1120 : 600;
   return (
     <View style={u.root}>
-      <ScrollView contentContainerStyle={[u.page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 56 }]} keyboardShouldPersistTaps="handled">
-        <View style={u.bar}>
+      <Aurora />
+      <ScrollView contentContainerStyle={[u.page, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 64 }]} keyboardShouldPersistTaps="handled">
+        <View style={[u.bar, { maxWidth: max }]}>
           {back ? (
-            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={u.back} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}>
-              <Text style={u.backText}>‹</Text>
+            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
+              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [u.back, (hovered || pressed) && { borderColor: H.lineStrong, backgroundColor: H.glassHi }]}>
+              <Chevron />
             </Pressable>
-          ) : <View style={u.back} />}
-          {title ? <Text style={u.barTitle}>{title}</Text> : null}
-          <View style={u.back} />
+          ) : null}
+          {title ? <Text style={u.barTitle} numberOfLines={1}>{title}</Text> : null}
+          <View style={{ flex: 1 }} />
+          {right}
         </View>
-        <View style={u.inner}>{children}</View>
+        <View style={[u.inner, { maxWidth: max }]}>{children}</View>
       </ScrollView>
     </View>
   );
 }
 
-export function Tag({ children }: { children: string }) {
-  return <View style={u.tag}><Text style={u.tagText}>{children}</Text></View>;
+/** A quiet label with a small gold point. */
+export function Tag({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[u.tag, style]}>
+      <View style={u.tagDot} />
+      <Text style={u.tagText}>{children}</Text>
+    </View>
+  );
 }
 
 export function H1({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   return <Text style={[u.h1, style]} accessibilityRole="header">{children}</Text>;
+}
+
+/** The italic, champagne part of a headline. */
+export function Em({ children }: { children: ReactNode }) {
+  return <Text style={u.em}>{children}</Text>;
 }
 
 export function Card({ title, right, children, dark, delay = 0 }: { title?: string; right?: string; children: ReactNode; dark?: boolean; delay?: number }) {
@@ -112,7 +143,7 @@ export function Card({ title, right, children, dark, delay = 0 }: { title?: stri
 
 export function Rows({ rows }: { rows: { title: string; text: string }[] }) {
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       {rows.map((r, i) => (
         <View key={`${r.title}-${i}`} style={{ gap: 4 }}>
           <Text style={u.rowTitle}>{r.title}</Text>
@@ -123,6 +154,8 @@ export function Rows({ rows }: { rows: { title: string; text: string }[] }) {
   );
 }
 
+type PressState = { pressed: boolean; hovered?: boolean };
+
 export function Button({ children, onPress, ghost, disabled, label: a11y }: { children: string; onPress: () => void; ghost?: boolean; disabled?: boolean; label?: string }) {
   return (
     <Pressable
@@ -131,7 +164,7 @@ export function Button({ children, onPress, ghost, disabled, label: a11y }: { ch
       accessibilityRole="button"
       accessibilityLabel={a11y ?? children}
       accessibilityState={{ disabled: Boolean(disabled) }}
-      style={({ pressed }) => [u.btn, ghost && u.btnGhost, disabled && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.98 }] }]}
+      style={({ pressed, hovered }: PressState) => [u.btn, ghost && u.btnGhost, hovered && !disabled && (ghost ? u.ghostHover : u.btnHover), disabled && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.985 }] }]}
     >
       <Text style={[u.btnText, ghost && { color: C.ink }]}>{children}</Text>
     </Pressable>
@@ -145,55 +178,106 @@ export function Chip({ children, on, onPress }: { children: string; on: boolean;
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       aria-selected={on}
-      style={[u.chip, on && u.chipOn]}
+      style={({ hovered }: PressState) => [u.chip, hovered && !on && { borderColor: H.lineStrong }, on && u.chipOn]}
     >
       <Text style={[u.chipText, on && { color: C.onInk }]}>{children}</Text>
     </Pressable>
   );
 }
 
-/** A big tappable tile on the home screen. */
-export function Tile({ tag, title, text, onPress, delay }: { tag: string; title: string; text: string; onPress: () => void; delay: number }) {
+/** A tappable tile: a tracked label, a title, a line, and an arrow that leans in on hover. */
+export function Tile({ tag, title, text, onPress, delay, accent }: { tag: string; title: string; text: string; onPress: () => void; delay: number; accent?: boolean }) {
   return (
-    <FadeIn delay={delay}>
+    <FadeIn delay={delay} style={{ flexGrow: 1 }}>
       <Pressable onPress={() => { tick(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}
-        style={({ pressed }) => [u.tile, pressed && { backgroundColor: tint(C.ink, 0.06) }]}>
-        <Text style={u.tileTag}>{tag}</Text>
-        <Text style={u.tileTitle}>{title}</Text>
-        <Text style={u.small}>{text}</Text>
-        <Text style={u.tileArrow}>→</Text>
+        style={({ pressed, hovered }: PressState) => [u.tile, accent && u.tileAccent, (hovered || pressed) && u.tileHover, pressed && { transform: [{ scale: 0.99 }] }]}>
+        {({ hovered }: PressState) => (
+          <>
+            <Text style={[u.tileTag, accent && { color: A.gold }]}>{tag}</Text>
+            <Text style={u.tileTitle}>{title}</Text>
+            <Text style={u.small}>{text}</Text>
+            <View style={[u.tileArrow, hovered && { borderColor: A.gold, transform: [{ translateX: 3 }] }]}>
+              <Text style={{ color: hovered ? A.gold : C.ink, fontSize: 14 }}>→</Text>
+            </View>
+          </>
+        )}
       </Pressable>
     </FadeIn>
   );
 }
 
+/** The Aether mark: a breathing light with a slow orbit around it. */
+export function Orb({ size = 140 }: { size?: number }) {
+  const breathe = useLoop(3800);
+  const reduced = useReducedMotion();
+  const [spin] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 24000, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [spin, reduced]);
+  const scale = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+  const opacity = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] });
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  return (
+    <View style={{ width: size, height: size }} accessible={false}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity, transform: [{ scale }] }]}>
+        <Svg width={size} height={size} viewBox="0 0 100 100">
+          {GLOW.map(([r, o]) => <Circle key={r} cx={50} cy={50} r={r} fill="#F2EEE6" fillOpacity={o} />)}
+          <Circle cx={50} cy={50} r={29} fill="none" stroke="#F2EEE6" strokeOpacity={0.45} strokeWidth={0.5} />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
+        <Svg width={size} height={size} viewBox="0 0 100 100">
+          <Circle cx={50} cy={50} r={44} fill="none" stroke={A.gold} strokeOpacity={0.35} strokeWidth={0.35} strokeDasharray="0.6 2.4" />
+          <Circle cx={50} cy={6} r={1.4} fill={A.goldHi} />
+        </Svg>
+      </Animated.View>
+    </View>
+  );
+}
+// Thin layers that each add a little light, so the glow fades smoothly to the edge.
+const GLOW: [number, number][] = Array.from({ length: 24 }, (_, i) => [40 - i * 1.55, 0.01 + 0.0014 * i * i / 4] as [number, number]);
+
+const s = StyleSheet.create({
+  blob: { position: "absolute", width: 560, height: 560, borderRadius: 280 },
+});
+
+const lift = { boxShadow: "inset 0 1px 0 rgba(255,255,255,0.05)" } as ViewStyle;
+
 export const u = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  page: { paddingHorizontal: 18, alignItems: "center" },
-  inner: { width: "100%", maxWidth: 560, gap: 14 },
-  bar: { width: "100%", maxWidth: 560, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14, borderBottomColor: C.edge, borderBottomWidth: 1, paddingBottom: 10 },
-  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  backText: { color: C.ink, fontSize: 30, lineHeight: 32 },
-  barTitle: { ...label, color: C.mute },
-  tag: { alignSelf: "flex-start", backgroundColor: C.ink, paddingHorizontal: 10, paddingVertical: 5 },
-  tagText: { ...label, fontSize: 10, color: C.onInk },
-  h1: { color: C.ink, fontSize: 34, fontWeight: "800", letterSpacing: -0.8, lineHeight: 38 },
-  card: { backgroundColor: C.card, borderColor: C.edge, borderWidth: 1, padding: 18, gap: 12 },
+  root: { flex: 1, backgroundColor: C.bg, overflow: "hidden" },
+  page: { paddingHorizontal: 20, alignItems: "center" },
+  inner: { width: "100%", gap: 16 },
+  bar: { width: "100%", flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 22, minHeight: 44 },
+  back: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", borderColor: H.line, borderWidth: 1, backgroundColor: H.glass },
+  barTitle: { ...label, color: C.mute, flexShrink: 1 },
+  tag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: H.glass },
+  tagDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: A.gold },
+  tagText: { ...label, fontSize: 9.5, color: C.body },
+  h1: { color: C.ink, fontFamily: F.serif, fontSize: 44, fontWeight: "400", letterSpacing: -0.6, lineHeight: 47 },
+  em: { fontFamily: F.serif, fontStyle: "italic", color: A.goldHi, fontWeight: "400" },
+  card: { backgroundColor: H.glass, borderColor: H.line, borderWidth: 1, borderRadius: 22, padding: 20, gap: 14, ...lift },
   cardDark: { backgroundColor: C.ink, borderColor: C.ink },
   cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10 },
-  cardTitle: { ...label, color: C.ink, flexShrink: 1 },
-  cardRight: { color: C.ink, fontSize: 22, fontWeight: "800" },
-  rowTitle: { color: C.ink, fontSize: 14, fontWeight: "700" },
-  body: { color: "#d6d6d2", fontSize: 15, lineHeight: 22 },
-  small: { color: C.mute, fontSize: 13, lineHeight: 19 },
-  btn: { backgroundColor: C.ink, paddingVertical: 15, paddingHorizontal: 18, alignItems: "center" },
-  btnGhost: { backgroundColor: "transparent", borderColor: C.ink, borderWidth: 1 },
-  btnText: { color: C.onInk, fontSize: 15, fontWeight: "800", letterSpacing: 0.4 },
-  chip: { borderColor: C.edge, borderWidth: 1, paddingVertical: 9, paddingHorizontal: 13 },
+  cardTitle: { ...label, color: C.mute, flexShrink: 1 },
+  cardRight: { color: C.ink, fontSize: 22, fontWeight: "500", fontFamily: F.mono },
+  rowTitle: { color: C.ink, fontSize: 14.5, fontWeight: "600" },
+  body: { color: C.body, fontSize: 15, lineHeight: 23 },
+  small: { color: C.mute, fontSize: 13, lineHeight: 20 },
+  btn: { backgroundColor: C.ink, height: 52, borderRadius: 14, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
+  btnHover: { backgroundColor: "#FFFFFF" },
+  btnGhost: { backgroundColor: H.glass, borderColor: H.line, borderWidth: 1 },
+  ghostHover: { borderColor: H.lineStrong, backgroundColor: H.glassHi },
+  btnText: { color: C.onInk, fontSize: 15, fontWeight: "600", letterSpacing: 0.1 },
+  chip: { borderColor: H.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: H.glass },
   chipOn: { backgroundColor: C.ink, borderColor: C.ink },
-  chipText: { color: C.ink, fontSize: 13, fontWeight: "700" },
-  tile: { borderColor: C.edge, borderWidth: 1, padding: 18, gap: 6, backgroundColor: C.card },
-  tileTag: { ...label, fontSize: 10, color: C.mute },
-  tileTitle: { color: C.ink, fontSize: 21, fontWeight: "800", letterSpacing: -0.3 },
-  tileArrow: { color: C.ink, fontSize: 20, position: "absolute", right: 18, top: 16 },
+  chipText: { color: C.body, fontSize: 13, fontWeight: "500" },
+  tile: { borderColor: H.line, borderWidth: 1, borderRadius: 22, padding: 22, paddingRight: 64, gap: 8, backgroundColor: H.glass, ...lift },
+  tileAccent: { borderColor: "rgba(212,180,122,0.28)", backgroundColor: "rgba(212,180,122,0.04)" },
+  tileHover: { borderColor: H.lineStrong, backgroundColor: H.glassHi },
+  tileTag: { ...label, fontSize: 9.5, color: C.mute },
+  tileTitle: { color: C.ink, fontFamily: F.serif, fontSize: 27, fontWeight: "400", letterSpacing: -0.2, lineHeight: 31 },
+  tileArrow: { position: "absolute", right: 18, top: 18, width: 34, height: 34, borderRadius: 17, borderColor: H.line, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });

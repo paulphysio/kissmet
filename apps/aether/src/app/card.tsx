@@ -1,7 +1,8 @@
 // The free 2027 New Year card. Pick a sign (or we use yours), see the card,
 // share it, and (once Supabase is set up) join the waitlist for stock pulls.
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
+import { Text } from "@/components/text";
 import { SIGNS, signOf, type Sign } from "@kissmet/engine";
 import { Button, Chip, FadeIn, H1, Page, Tag, u } from "@/components/ui";
 import { yearCard, YEAR } from "@/lib/card2027";

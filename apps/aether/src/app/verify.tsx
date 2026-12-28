@@ -1,14 +1,15 @@
 // How pulls are fair, and a check of one pull: re-draw it from its devnet
 // signature and re-read the payment from the chain.
 import { useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useLocalSearchParams } from "expo-router";
-import { Card, FadeIn, H1, Page, Rows, u } from "@/components/ui";
+import { Card, Em, FadeIn, H1, Page, Rows, u } from "@/components/ui";
 import { Ghost, MONO, OddsPanel } from "@/components/packs";
 import { drawExact, drawPull, EV, seedFrom } from "@/lib/gacha";
 import { findPull, usePulls } from "@/lib/pulls";
 import { b58decode, checkPayment, explorerTx, LAMPORTS_PER_USD } from "@/lib/solana";
-import { C, W } from "@/lib/theme";
+import { A, C } from "@/lib/theme";
 
 const CODE = "https://github.com/paulphysio/kissmet/blob/main/apps/aether/src/lib/gacha.ts";
 
@@ -38,7 +39,7 @@ export default function Verify() {
 
   return (
     <Page title="Verify">
-      <FadeIn><H1>How pulls stay fair</H1></FadeIn>
+      <FadeIn><H1>How pulls <Em>stay fair.</Em></H1></FadeIn>
       <Card title="The method" delay={60}>
         <Rows rows={[
           { title: "1. You pay first", text: "Your payment goes on devnet with a memo naming the sign, the pack size and a random code." },
@@ -55,7 +56,7 @@ export default function Verify() {
             <View style={{ gap: 10 }}>
               <Text style={[s.mono, MONO]} selectable>signature {sp.sig}</Text>
               <Text style={[s.mono, MONO]} selectable>seed {sp.pull.seed}</Text>
-              <Text style={[u.body, { color: redraw === "match" ? W.green : W.down }]}>
+              <Text style={[u.body, { color: redraw === "match" ? A.up : A.down }]}>
                 {redraw === "match" ? `Re-drawn on this device: same result (${sp.pull.rarity}, $${sp.pull.total.toFixed(2)}). ✓` : "Re-drawing gave a different result. Something is wrong."}
               </Text>
               {sp.memo ? <Ghost onPress={check}>Check the payment on devnet</Ghost> : null}
@@ -76,5 +77,5 @@ export default function Verify() {
 
 const s = StyleSheet.create({
   mono: { color: C.mute, fontSize: 11 },
-  link: { color: W.green, fontSize: 13, textDecorationLine: "underline" },
+  link: { color: A.gold, fontSize: 13 },
 });

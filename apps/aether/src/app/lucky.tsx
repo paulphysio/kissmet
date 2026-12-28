@@ -1,7 +1,8 @@
 // Lucky days to launch, invest, sign, raise or hire: for you, or you plus a
 // project's founding chart. Best days, days to avoid, and a date checker.
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
+import { Text } from "@/components/text";
 import { Redirect } from "expo-router";
 import { Button, Card, Chip, FadeIn, H1, Page, u } from "@/components/ui";
 import { best, GOALS, scanDays, scoreDay, worst, type Day, type Goal, type LuckyInput } from "@/lib/lucky";
@@ -141,7 +142,7 @@ const s = StyleSheet.create({
   dayFirst: { backgroundColor: C.ink, borderColor: C.ink },
   dayHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   dayLabel: { ...label, fontSize: 10, color: C.mute },
-  dayDate: { color: C.ink, fontSize: 19, fontWeight: "800", marginTop: 2 },
-  score: { color: C.ink, fontSize: 34, fontWeight: "900", letterSpacing: -1 },
+  dayDate: { color: C.ink, fontSize: 19, fontWeight: "600", marginTop: 2 },
+  score: { color: C.ink, fontSize: 34, fontWeight: "700", letterSpacing: -1 },
   line: { fontSize: 14, lineHeight: 20 },
 });

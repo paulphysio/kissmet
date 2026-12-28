@@ -1,5 +1,5 @@
 // About, privacy and how the readings are made.
-import { Text } from "react-native";
+import { Text } from "@/components/text";
 import { router } from "expo-router";
 import { Button, Card, H1, Page, u } from "@/components/ui";
 import { clearAll } from "@/lib/store";

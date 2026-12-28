@@ -104,11 +104,12 @@ export function drawExact(seed: Uint8Array, sign: Sign, tier: Tier): Pull {
 export const CASH_OUT_FEE = 0.01;
 export const cashOutValue = (usd: number) => cents(usd * (1 - CASH_OUT_FEE));
 
+/** Quiet metallics: silver, steel, amethyst, champagne. */
 export const RARITY_COLOR: Record<Rarity, string> = {
-  Common: "#9b9b96",
-  Rare: "#5b9bff",
-  Epic: "#b26bff",
-  Legend: "#f5c451",
+  Common: "#A6A6AE",
+  Rare: "#93B2D6",
+  Epic: "#B7A2DA",
+  Legend: "#E2C48D",
 };
 
 /** Every stock any sign's pool can draw. */

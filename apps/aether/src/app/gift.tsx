@@ -2,20 +2,22 @@
 // The link carries the payment signature; their app checks it on chain
 // before they can rip it.
 import { useState } from "react";
-import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import { SIGNS, type Sign } from "@kissmet/engine";
-import { Chip, FadeIn, H1, Page, tick, u } from "@/components/ui";
-import { Cta, Envelope, Ghost, MONO, p } from "@/components/packs";
-import { TIERS, type Tier } from "@/lib/gacha";
+import { Platform, Pressable, Share, StyleSheet, TextInput, View } from "react-native";
+import { Text } from "@/components/text";
+import type { Sign } from "@kissmet/engine";
+import { Em, FadeIn, H1, Page, tick, u, useWide } from "@/components/ui";
+import { Cta, Envelope, Ghost, MONO, p, SignPicker, TierPicker } from "@/components/packs";
+import type { Tier } from "@/lib/gacha";
 import { confirm, LAMPORTS_PER_USD, pay, TREASURY } from "@/lib/solana";
 import { account, refreshBalance, useWallet } from "@/lib/wallet";
-import { C, W } from "@/lib/theme";
+import { A, C, F, H } from "@/lib/theme";
 
 const SITE = "https://physionerdy-aether.expo.app";
 const nonce = () => Array.from({ length: 6 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0")).join("");
 
 export default function Gift() {
   const wal = useWallet();
+  const wide = useWide();
   const [to, setTo] = useState("");
   const [sign, setSign] = useState<Sign>("Aries");
   const [note, setNote] = useState("");
@@ -64,89 +66,94 @@ export default function Gift() {
     Share.share({ message: msg }).catch(() => {});
   };
 
+  const preview = (
+    <View style={s.preview}>
+      <View pointerEvents="none" style={[s.halo, Platform.OS === "web" ? ({ filter: "blur(60px)" } as object) : null]} />
+      <Envelope sign={sign} w={wide ? 220 : 150} label={`$${tier} · LÌ XÌ`} />
+      {note.trim() ? <Text style={s.notePreview} numberOfLines={3}>“{note.trim()}”</Text> : <Text style={[p.small, { textAlign: "center" }]}>Your note appears here.</Text>}
+      {to.trim() ? <Text style={[p.tag, { color: A.gold }]}>For {to.trim()}</Text> : null}
+    </View>
+  );
+
   if (link) {
     return (
       <Page title="Gift a lì xì">
-        <FadeIn style={{ alignItems: "center", gap: 14 }}>
-          <Envelope sign={sign} w={150} label={`$${tier} · LÌ XÌ`} />
-          <H1 style={{ textAlign: "center" }}>Your lì xì is ready</H1>
+        <FadeIn style={{ alignItems: "center", gap: 16 }}>
+          {preview}
+          <H1 style={{ textAlign: "center" }}>Your lì xì <Em>is ready.</Em></H1>
           <Text style={[u.small, { textAlign: "center" }]}>
-            {link.includes("sig=") ? "Paid on devnet. Whoever opens the link first on their phone rips it." : "Practice gift: no payment, so anyone can open it."}
+            {link.includes("sig=") ? "Paid on devnet. Whoever opens the link first rips it." : "Practice gift: no payment, so anyone can open it."}
           </Text>
         </FadeIn>
         <FadeIn delay={120} style={{ gap: 10 }}>
           <Text selectable style={[s.link, MONO]} numberOfLines={3}>{link}</Text>
-          <Cta onPress={send} color={W.gold}>{Platform.OS === "web" && !(typeof navigator !== "undefined" && "share" in navigator) ? "Copy link" : "Send link"}</Cta>
-          {copied ? <Text style={[u.small, { textAlign: "center", color: W.green }]}>Link copied.</Text> : null}
+          <Cta onPress={send}>{Platform.OS === "web" && !(typeof navigator !== "undefined" && "share" in navigator) ? "Copy link" : "Send link"}</Cta>
+          {copied ? <Text style={[u.small, { textAlign: "center", color: A.up }]}>Link copied.</Text> : null}
           <Ghost onPress={() => { setLink(""); setNote(""); setTo(""); }}>Make another</Ghost>
         </FadeIn>
       </Page>
     );
   }
 
-  return (
-    <Page title="Gift a lì xì">
-      <FadeIn style={s.hero}>
-        <Envelope sign={sign} w={110} label={`$${tier}`} />
-        <View style={{ flex: 1, gap: 6 }}>
-          <Text style={s.title}>Send a pack they rip open</Text>
-          <Text style={u.small}>Their sign picks the pool. They keep the stocks or cash out.</Text>
-        </View>
+  const form = (
+    <View style={{ gap: 20 }}>
+      <FadeIn style={{ gap: 10 }}>
+        <H1 style={wide ? { fontSize: 54, lineHeight: 56 } : null}>Send a pack{"\n"}<Em>they rip open.</Em></H1>
+        <Text style={[u.body, { color: C.mute }]}>Their sign picks the pool. They keep the stocks, or cash out.</Text>
       </FadeIn>
-
-      <FadeIn delay={60} style={{ gap: 6 }}>
-        <Text style={s.lbl}>To (.skr handle, name or wallet)</Text>
+      {!wide ? <FadeIn delay={40}>{preview}</FadeIn> : null}
+      <FadeIn delay={60} style={{ gap: 8 }}>
+        <Text style={p.tag}>To</Text>
         <TextInput value={to} onChangeText={setTo} placeholder="@minh.skr" placeholderTextColor={C.faint} style={s.input} autoCapitalize="none" accessibilityLabel="Who it’s for" maxLength={40} />
       </FadeIn>
-
-      <FadeIn delay={100} style={{ gap: 6 }}>
-        <Text style={s.lbl}>Their sign</Text>
-        <View style={s.chips}>{SIGNS.map((x) => <Chip key={x} on={x === sign} onPress={() => setSign(x)}>{x}</Chip>)}</View>
+      <FadeIn delay={100} style={{ gap: 8 }}>
+        <Text style={p.tag}>Their sign</Text>
+        <SignPicker value={sign} onChange={setSign} wrap={wide} />
       </FadeIn>
-
-      <FadeIn delay={140} style={{ gap: 6 }}>
-        <Text style={s.lbl}>Your note</Text>
+      <FadeIn delay={140} style={{ gap: 8 }}>
+        <Text style={p.tag}>Your note</Text>
         <TextInput value={note} onChangeText={setNote} placeholder="Mercury’s retrograde. Stop buying memecoins." placeholderTextColor={C.faint} style={s.input} accessibilityLabel="Your note" maxLength={140} />
       </FadeIn>
-
       <FadeIn delay={180} style={{ gap: 10 }}>
-        <View style={s.seg} accessibilityRole="radiogroup" accessibilityLabel="Pack size">
-          {TIERS.map((t) => (
-            <Pressable key={t} onPress={() => { tick(); setTier(t); }} accessibilityRole="radio" accessibilityState={{ checked: t === tier }} style={[s.segBtn, t === tier && s.segOn]}>
-              <Text style={[s.segText, MONO, t === tier && { color: "#07060B" }]}>${t}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={s.seg} accessibilityRole="radiogroup" accessibilityLabel="Gift type">
+        <Text style={p.tag}>Pack</Text>
+        <TierPicker value={tier} onChange={setTier} />
+        <View style={p.seg} accessibilityRole="radiogroup" accessibilityLabel="Gift type">
           {(["sealed", "exact"] as const).map((k) => (
-            <Pressable key={k} onPress={() => { tick(); setKind(k); }} accessibilityRole="radio" accessibilityState={{ checked: k === kind }} style={[s.segBtn, k === kind && { backgroundColor: "#2A0D14" }]}>
-              <Text style={[s.segText, { fontSize: 13 }, k === kind && { color: "#FFD9DE" }]}>{k === "sealed" ? "Sealed pack" : `Exact $${tier} in stock`}</Text>
+            <Pressable key={k} onPress={() => { tick(); setKind(k); }} accessibilityRole="radio" accessibilityState={{ checked: k === kind }} style={[p.segBtn, { height: 46 }, k === kind && p.segOn]}>
+              <Text style={[s.kind, k === kind && { color: C.onInk }]}>{k === "sealed" ? "Sealed pack" : `Exact $${tier} in stock`}</Text>
             </Pressable>
           ))}
         </View>
-        <Text style={u.small}>{kind === "sealed" ? "A real pull: could be less or more than the price, up to the jackpot." : "No luck involved: they get the full amount, only which stocks is the surprise."}</Text>
+        <Text style={u.small}>{kind === "sealed" ? "A real pull: could be less or more than the price, up to the top prize." : "No luck involved: they get the full amount, only which stocks is the surprise."}</Text>
       </FadeIn>
-
       <FadeIn delay={220} style={{ gap: 10 }}>
         {busy ? <Text style={[u.body, { textAlign: "center" }]}>{busy}</Text> : null}
-        {err ? <Text style={{ color: W.down, fontSize: 13 }}>{err}</Text> : null}
-        {canPay ? <Cta onPress={() => make(true)} disabled={Boolean(busy)} color={W.gold}>{`Pay $${tier} and make the link`}</Cta> : null}
+        {err ? <Text style={{ color: A.down, fontSize: 13 }}>{err}</Text> : null}
+        {canPay ? <Cta onPress={() => make(true)} disabled={Boolean(busy)}>{`Pay $${tier} and make the link`}</Cta> : null}
         <Ghost onPress={() => make(false)} disabled={Boolean(busy)}>{canPay ? "Practice gift (no payment)" : "Make a practice gift link"}</Ghost>
         {!canPay ? <Text style={[p.faint, { textAlign: "center" }]}>Connect a devnet wallet on the packs screen to send a paid gift.</Text> : null}
       </FadeIn>
+    </View>
+  );
+
+  return (
+    <Page title="Gift a lì xì" wide={wide}>
+      {wide ? (
+        <View style={s.cols}>
+          <View style={{ flex: 1 }}>{form}</View>
+          <View style={{ flex: 1 }}><FadeIn delay={120}>{preview}</FadeIn></View>
+        </View>
+      ) : form}
     </Page>
   );
 }
 
 const s = StyleSheet.create({
-  hero: { flexDirection: "row", gap: 14, alignItems: "center" },
-  title: { color: C.ink, fontSize: 20, fontWeight: "800" },
-  lbl: { color: C.mute, fontSize: 12 },
-  input: { borderColor: C.edge, borderWidth: 1, borderRadius: 12, backgroundColor: W.glass, color: C.ink, fontSize: 15, paddingHorizontal: 12, paddingVertical: 12 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  seg: { flexDirection: "row", borderColor: C.edge, borderWidth: 1, borderRadius: 12, overflow: "hidden" },
-  segBtn: { flex: 1, height: 46, alignItems: "center", justifyContent: "center" },
-  segOn: { backgroundColor: C.ink },
-  segText: { color: C.ink, fontSize: 14, fontWeight: "800" },
-  link: { color: C.mute, fontSize: 12, borderColor: C.edge, borderWidth: 1, borderRadius: 12, padding: 12 },
+  cols: { flexDirection: "row", gap: 48, alignItems: "flex-start", paddingTop: 12 },
+  preview: { alignItems: "center", gap: 18, paddingVertical: 32, paddingHorizontal: 20, borderRadius: 26, borderColor: H.line, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.015)", overflow: "hidden", width: "100%" },
+  halo: { position: "absolute", top: "10%", width: 320, height: 320, borderRadius: 160, backgroundColor: A.gold, opacity: 0.07 },
+  notePreview: { color: C.ink, fontSize: 21, fontFamily: F.serif, fontStyle: "italic", textAlign: "center", lineHeight: 27, maxWidth: 380 },
+  input: { borderColor: H.line, borderWidth: 1, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.35)", color: C.ink, fontSize: 15, paddingHorizontal: 14, paddingVertical: 14 },
+  kind: { color: C.ink, fontSize: 13, fontWeight: "500" },
+  link: { color: C.mute, fontSize: 12, borderColor: H.line, borderWidth: 1, borderRadius: 14, padding: 14, backgroundColor: "rgba(0,0,0,0.35)" },
 });

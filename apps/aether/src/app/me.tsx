@@ -1,6 +1,7 @@
 // Your birth details. Everything stays on this device.
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Text } from "@/components/text";
 import { router } from "expo-router";
 import { Button, Card, H1, Page, u } from "@/components/ui";
 import { label as cityLabel, type City } from "@/lib/cities";
