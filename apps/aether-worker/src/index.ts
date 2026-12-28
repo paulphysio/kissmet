@@ -17,6 +17,8 @@ export interface Env {
   TREASURY: string;
   MINTER: string;
   RPC: string;
+  /** Secret: a private devnet RPC URL with its key, e.g. Helius. Never commit it. */
+  RPC_URL?: string;
   MINTER_SECRET?: string;
   LEDGER: DONamespace;
   PER_IP?: RateLimit;
@@ -33,11 +35,30 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...CORS } });
 
-async function rpc<T>(env: Env, method: string, params: unknown[]): Promise<T> {
-  const r = await fetch(env.RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
-  const j = (await r.json()) as { result?: T; error?: { message: string } };
+async function rpcAt<T>(url: string, method: string, params: unknown[]): Promise<T> {
+  let r: Response;
+  try {
+    r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  } catch {
+    throw new RpcError("network");
+  }
+  // A busy node answers 429 or 5xx, often with a body that isn't JSON.
+  if (r.status === 429 || r.status >= 500) throw new RpcError(`http ${r.status}`);
+  let j: { result?: T; error?: { message: string } };
+  try { j = (await r.json()) as typeof j; } catch { throw new RpcError(`bad body (${r.status})`); }
   if (j.error) throw new RpcError(j.error.message);
   return j.result as T;
+}
+
+/** Uses the private RPC (secret RPC_URL, e.g. Helius free devnet) when set; falls back to the public one if it's busy. */
+async function rpc<T>(env: Env, method: string, params: unknown[]): Promise<T> {
+  if (env.RPC_URL) {
+    try { return await rpcAt<T>(env.RPC_URL, method, params); } catch (e) {
+      if (!(e instanceof RpcError) || !/^(network|http|bad body)/.test(e.message)) throw e;
+      console.warn("private rpc busy, using public", e.message);
+    }
+  }
+  return rpcAt<T>(env.RPC, method, params);
 }
 class RpcError extends Error {}
 
@@ -139,7 +160,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return json({ ok: true, service: "aether-payout", cluster: "devnet", treasury: env.TREASURY, minter: env.MINTER, ready: Boolean(env.MINTER_SECRET) && Object.keys(MINTS.stocks).length > 0, stocks: Object.keys(MINTS.stocks).length, badges: Object.keys(MINTS.badges).length });
+      return json({ ok: true, service: "aether-payout", cluster: "devnet", rpc: env.RPC_URL ? "private" : "public", treasury: env.TREASURY, minter: env.MINTER, ready: Boolean(env.MINTER_SECRET) && Object.keys(MINTS.stocks).length > 0, stocks: Object.keys(MINTS.stocks).length, badges: Object.keys(MINTS.badges).length });
     }
     if (req.method === "GET" && url.pathname === "/mints") return json(MINTS);
     if (req.method === "POST" && url.pathname === "/claim") {
