@@ -5,7 +5,10 @@ import { letterValue, nameNumbers, pinnacles, personalYear, universalDay, NUM } 
 import { crossings, isRetrograde, lonOf } from "./sky";
 import { higherSelf } from "./higher";
 import { best, scanDays, scoreDay, worst } from "./lucky";
-import { lifeCourse, lifeMarkers, DOMAINS, STAGES } from "./life";
+import { familyOf, luckyNumber, personalDay, tickerNumber, todaysBasket } from "./basket";
+import { sha256, utf8 } from "./sha256";
+import { drawExact, drawPull } from "./gacha";
+import { packMemo, parseMemo } from "./memo";
 
 const chart = (date: string, time?: string) => buildChart(resolveBirth({ date, time, tz: "Asia/Kolkata", lat: 28.61, lon: 77.21 }));
 const vip = chart("1987-08-19", "11:00");
@@ -91,40 +94,58 @@ describe("lucky days", () => {
   });
 });
 
-describe("life course", () => {
-  const markers = lifeMarkers(vip);
-  it("finds the classic life markers at the classic ages", () => {
-    const at = (t: string) => markers.filter((m) => m.title === t).map((m) => m.age);
-    expect(at("First Saturn return")[0]).toBeGreaterThan(28);
-    expect(at("First Saturn return")[0]).toBeLessThan(31);
-    expect(at("Second Saturn return")[0]).toBeGreaterThan(57);
-    expect(at("Jupiter return").length).toBeGreaterThanOrEqual(6);
-    expect(at("Jupiter return")[0]).toBeGreaterThan(11);
-    expect(at("Jupiter return")[0]).toBeLessThan(13);
-    expect(at("Uranus opposition")[0]).toBeGreaterThan(38);
-    expect(at("Uranus opposition")[0]).toBeLessThan(45);
-    expect(at("Nodal return")[0]).toBeGreaterThan(18);
-    expect(at("Nodal return")[0]).toBeLessThan(19.5);
+describe("today's basket", () => {
+  it("splits the 36 xStocks into four element families of nine", () => {
+    const all = (["Aries", "Taurus", "Gemini", "Cancer"] as const).flatMap((sg) => familyOf(sg));
+    expect(all).toHaveLength(36);
+    expect(new Set(all).size).toBe(36);
+    expect(familyOf("Leo")).toEqual(expect.arrayContaining(["AAPLx", "NKEx", "DISx", "TSLAx", "UBERx"]));
+    expect(familyOf("Leo").slice(0, 3)).toEqual(["AAPLx", "NKEx", "DISx"]);
   });
-  it("reads every stage across every area", () => {
-    const lc = lifeCourse(vip, "2026-12-25", markers);
-    expect(lc.age).toBe(39);
-    expect(lc.stages).toHaveLength(STAGES.length);
-    expect(lc.stages.filter((s) => s.now).map((s) => s.stage.id)).toEqual(["middle"]);
-    for (const s of lc.stages) {
-      expect(s.areas.map((a) => a.id)).toEqual(DOMAINS.map((d) => d.id));
-      for (const a of s.areas) expect(a.text.length).toBeGreaterThan(30);
+  it("numbers tickers the numerology way", () => {
+    expect(tickerNumber("NVDAx")).toBe(5); // N5 V4 D4 A1 = 14 → 5
+    expect(tickerNumber("BRK.Bx")).toBe(tickerNumber("BRKB"));
+  });
+  it("works out the personal day from a birthday and a date", () => {
+    // Personal year 2027 for 8/19 is 2; plus December (3) and the 29th (11) makes 16 → 7.
+    expect(personalDay("1987-08-19", "2027-12-29")).toBe(7);
+    expect(luckyNumber(null, "2026-12-29")).toEqual({ n: universalDay("2026-12-29"), from: "today" });
+  });
+  it("puts numbers in harmony first, then today's biggest moves", () => {
+    const moves = [{ ticker: "UBERx", change: -6 }, { ticker: "TSLAx", change: 9 }, { ticker: "AAPLx", change: 0.2 }];
+    const b = todaysBasket("Leo", 7, moves);
+    expect(b.tickers).toHaveLength(3);
+    expect(b.card.name).toBe("The Chariot");
+    expect(b.trending).toBe(true);
+    const harmonic = b.rows.filter((r) => r.harmony);
+    expect(b.rows.slice(0, harmonic.length).every((r) => r.harmony)).toBe(true);
+    for (let i = 1; i < harmonic.length; i++) expect(Math.abs(harmonic[i - 1].change ?? 0)).toBeGreaterThanOrEqual(Math.abs(harmonic[i].change ?? 0));
+    for (const t of b.tickers) expect(familyOf("Leo")).toContain(t);
+  });
+  it("still makes a basket with no market data", () => {
+    const b = todaysBasket("Pisces", 3, null);
+    expect(b.trending).toBe(false);
+    expect(b.tickers).toHaveLength(3);
+  });
+  it("carries the basket in the memo, and refuses a basket from another sign", () => {
+    const pick = { lucky: 4, basket: ["KOx", "BRK.Bx"] };
+    const m = packMemo("Taurus", 25, "0123456789ab", pick);
+    expect(m).toBe("aether:pack:Taurus:25:0123456789ab:4:KOx,BRK.Bx");
+    expect(parseMemo(m)?.pick).toEqual(pick);
+    expect(parseMemo(packMemo("Leo", 25, "0123456789ab", pick))).toBeNull();
+    expect(parseMemo("aether:pack:Leo:25:0123456789ab")?.pick).toBeNull();
+  });
+  it("draws only from the basket, and the badge is the day's card", () => {
+    const pick = { lucky: 2, basket: ["NFLXx", "SPOTx", "AMDx"] };
+    for (let i = 0; i < 40; i++) {
+      const p = drawPull(sha256(utf8(`b${i}`)), "Pisces", 10, pick);
+      for (const it of p.items) expect(pick.basket).toContain(it.ticker);
+      expect(p.badge).toBe("The High Priestess");
     }
-    expect(lc.years.map((y) => y.year)).toEqual([2026, 2027, 2028]);
-    expect(lc.upcoming.every((m) => m.date >= "2026-12-25")).toBe(true);
-  });
-  it("never predicts death or illness", () => {
-    const lc = lifeCourse(vip, "2026-12-25", markers);
-    const all = lc.stages.flatMap((s) => s.areas.map((a) => a.text)).join(" ").toLowerCase();
-    expect(all).not.toMatch(/\b(you will die|death|cancer|disease|illness)\b/);
+    const one = drawExact(sha256(utf8("x")), "Pisces", 10, { lucky: 2, basket: ["NFLXx"] });
+    expect(one.items).toEqual([{ ticker: "NFLXx", usd: 10 }]);
   });
 });
-
 
 describe("2027 card", () => {
   it("has a full card for every sign, with three distinct tickers", () => {

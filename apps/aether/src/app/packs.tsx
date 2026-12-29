@@ -9,7 +9,9 @@ import { Text } from "@/components/text";
 import { Corners, Em, FadeIn, H1, Page, u, useWide } from "@/components/ui";
 import { Pack3D } from "@/three/Pack3D";
 import { Cta, DevnetBadge, GLYPH, Ghost, MONO, OddsPanel, p, SignPicker, TIER_NAME, TierPicker, WalletPill } from "@/components/packs";
-import { poolFor, type Tier } from "@/lib/gacha";
+import type { Tier } from "@/lib/gacha";
+import { TarotCard, TrendNote } from "@/components/tarot";
+import { useToday } from "@/lib/trending";
 import { LAMPORTS_PER_SOL, LAMPORTS_PER_USD, TREASURY } from "@/lib/solana";
 import { chartOf, useStore } from "@/lib/store";
 import { usePulls } from "@/lib/pulls";
@@ -29,11 +31,12 @@ export default function Packs() {
   const [err, setErr] = useState("");
   const wal = useWallet();
   const { list } = usePulls();
+  const { basket, lucky, pick } = useToday(sign);
 
   const price = tier * LAMPORTS_PER_USD;
   const canPay = Boolean(wal.address && TREASURY);
   const short = wal.lamports !== null && wal.lamports < price + 10_000;
-  const pull = (mode: "paid" | "practice") => router.push({ pathname: "/pull", params: { mode, sign, tier: String(tier) } });
+  const pull = (mode: "paid" | "practice") => router.push({ pathname: "/pull", params: { mode, sign, tier: String(tier), l: String(pick.lucky), b: pick.basket.join(",") } });
   const onWallet = () => { setErr(""); if (wal.address) refreshBalance(); setPicking((x) => !x); };
 
   const walletPanel = picking ? (
@@ -74,9 +77,9 @@ export default function Packs() {
       <Text style={[s.read, { color: C.faint }]}>{Platform.OS === "web" ? (wide ? "Move to tilt the pack" : "Tap, then tilt your phone") : "Tilt your phone to turn the pack"}</Text>
       <View style={s.caption}>
         <Text style={s.edition}>Tết edition · {TIER_NAME[tier]}</Text>
-        <Text style={s.packTitle}>{sign} Cosmic Pack</Text>
+        <Text style={s.packTitle}>{sign} · {basket.card.name}</Text>
         <View style={s.pool}>
-          {poolFor(sign).map((t) => <Text key={t} style={[s.poolChip, MONO]}>{t}</Text>)}
+          {basket.tickers.map((t) => <Text key={t} style={[s.poolChip, MONO]}>{t}</Text>)}
         </View>
       </View>
     </View>
@@ -86,8 +89,13 @@ export default function Packs() {
     <View style={{ gap: 18 }}>
       <FadeIn delay={40} style={{ gap: 12 }}>
         <DevnetBadge />
-        <H1 style={wide ? { fontSize: 56, lineHeight: 58 } : null}>Lì xì packs.{"\n"}<Em>A surprise stock inside.</Em></H1>
-        <Text style={[u.body, { color: C.mute }]}>1 to 3 test xStocks and a soulbound tarot badge, drawn from your sign’s pool. Tết 2027, Year of the Goat.</Text>
+        <H1 style={wide ? { fontSize: 56, lineHeight: 58 } : null}>Today’s basket,{"\n"}<Em>drawn as a tarot card.</Em></H1>
+        <Text style={[u.body, { color: C.mute }]}>The xStocks trending today in your sign’s element, filtered by your lucky number. Each lì xì holds 1 to 3 of them as test tokens, and today’s card as a soulbound badge.</Text>
+      </FadeIn>
+      <FadeIn delay={70} style={{ gap: 12 }}>
+        <TarotCard basket={basket} lucky={lucky} width={wide ? 320 : 290} />
+        <TrendNote />
+        {lucky.from === "today" ? <Text style={[s.link, { textAlign: "center" }]} onPress={() => router.push("/me")} accessibilityRole="link">Add your birthday for your own lucky number →</Text> : null}
       </FadeIn>
       {walletPanel}
       {!wide ? <FadeIn delay={90}>{stage}</FadeIn> : null}

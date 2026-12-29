@@ -1,11 +1,13 @@
-// Home: the live orrery, who you are in one line, and the readings as a
-// numbered index, like the contents page of an almanac.
+// Home: today's pull first (your basket as a tarot card), then the other
+// readings as a short index, and the live orrery.
 import { useMemo, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Text } from "@/components/text";
 import { Button, Corners, Em, FadeIn, H1, Page, Ruler, SOFT, Tag, tick, u, useWide } from "@/components/ui";
 import { Orrery } from "@/three/Orrery";
+import { TarotCard, TrendNote } from "@/components/tarot";
+import { useToday } from "@/lib/trending";
 import { higherSelf } from "@/lib/higher";
 import { chartOf, useStore } from "@/lib/store";
 import { A, C, F, H, label } from "@/lib/theme";
@@ -35,23 +37,26 @@ export default function Home() {
   const { ready, me } = useStore();
   const wide = useWide();
   const hs = useMemo(() => { const c = me && chartOf(me); return c ? higherSelf(c, me!.fullName) : null; }, [me]);
+  const { basket, lucky } = useToday();
+  const date = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
   const hero = (
     <View style={[s.hero, wide && s.heroWide]}>
-      <FadeIn delay={80}><Tag>Observatory · Tết MMXXVII</Tag></FadeIn>
+      <FadeIn delay={80}><Tag>{`Today · ${date}`}</Tag></FadeIn>
       <FadeIn delay={140}>
-        <H1 style={wide ? { fontSize: 78, lineHeight: 76, letterSpacing: -1.6 } : { fontSize: 52, lineHeight: 52 }}>Chart your{"\n"}<Em>higher self.</Em></H1>
+        <H1 style={wide ? { fontSize: 78, lineHeight: 76, letterSpacing: -1.6 } : { fontSize: 52, lineHeight: 52 }}>Pull today’s{"\n"}<Em>basket.</Em></H1>
       </FadeIn>
       <FadeIn delay={200}>
-        <Text style={[u.body, { color: C.mute, maxWidth: 420 }]}>
-          Astrology and numerology for your soul’s direction, the luckiest days to launch and invest, and the whole course of your life.
+        <Text style={[u.body, { color: C.mute, maxWidth: 440 }]}>
+          The xStocks trending today, filtered by your zodiac sign and your lucky number, drawn as a tarot card. Tear open a lì xì to see which ones you get.
         </Text>
       </FadeIn>
-      {ready && !me ? (
-        <FadeIn delay={260} style={{ alignSelf: "stretch", maxWidth: wide ? 340 : undefined }}><Button onPress={() => router.push("/me")}>Start with your birth details</Button></FadeIn>
-      ) : null}
+      <FadeIn delay={260} style={{ alignSelf: "stretch", maxWidth: wide ? 360 : undefined, gap: 10 }}>
+        <Button onPress={() => router.push("/packs")}>Pull today’s basket</Button>
+        {ready && !me ? <Text style={s.hint} onPress={() => router.push("/me")} accessibilityRole="link">Add your birthday for your own sign and lucky number →</Text> : null}
+      </FadeIn>
       {hs && me ? (
-        <FadeIn delay={260} style={{ alignSelf: "stretch" }}>
+        <FadeIn delay={320} style={{ alignSelf: "stretch" }}>
           <View style={s.you}>
             <Corners color={A.gold} />
             <Text style={s.youLabel}>{me.name}</Text>
@@ -62,23 +67,32 @@ export default function Home() {
     </View>
   );
 
-  const sky = <FadeIn delay={300} style={{ flex: 1 }}><Orrery height={wide ? 470 : 330} /></FadeIn>;
+  const card = (
+    <View style={{ alignItems: "center", gap: 14 }}>
+      <Pressable onPress={() => { tick(); router.push("/packs"); }} accessibilityRole="button" accessibilityLabel="Pull today’s basket">
+        <TarotCard basket={basket} lucky={lucky} width={wide ? 330 : 290} delay={240} />
+      </Pressable>
+      <TrendNote />
+    </View>
+  );
 
   return (
     <Page back={false} title="Aether — cosmic pull" wide={wide}>
-      {wide ? <View style={s.cols}><View style={{ flex: 5 }}>{hero}</View><View style={{ flex: 6 }}>{sky}</View></View> : <>{sky}{hero}</>}
-      <View style={{ marginTop: wide ? 28 : 18 }}>
+      {wide ? <View style={s.cols}><View style={{ flex: 6 }}>{hero}</View><View style={{ flex: 5 }}>{card}</View></View> : <>{hero}{card}</>}
+      <View style={{ marginTop: wide ? 40 : 28 }}>
         <View style={s.indexHead}>
-          <Text style={s.indexLabel}>Index</Text>
-          <Text style={s.indexLabel}>05 readings</Text>
+          <Text style={s.indexLabel}>Also in the almanac</Text>
+          <Text style={s.indexLabel}>03 readings</Text>
         </View>
         <Ruler />
-        <Entry feature n="00" delay={340} tag="New · Devnet demo" title="Lì xì stock packs" text="Tear open a 3D lì xì for a surprise stock from your sign’s pool, or send one for Tết. Free practice pulls, no wallet needed." onPress={() => router.push("/packs")} />
         <Entry n="01" delay={380} tag="Free" title="Your 2027 card" text="A line for your year and your sign’s stock basket, on a card to share." onPress={() => router.push("/card")} />
         <Entry n="02" delay={420} tag="Higher self" title="Your soul’s direction" text="North Node, Sun, Moon, Saturn and Jupiter, with your life path and name numbers." onPress={() => router.push(me ? "/higher" : "/me")} />
         <Entry n="03" delay={460} tag="Lucky days" title="When to launch & invest" text="The best and worst days ahead, for your chart and your project’s." onPress={() => router.push(me ? "/lucky" : "/me")} />
-        <Entry n="04" delay={500} tag="Life course" title="Childhood to old age" text="Money, love, family, luck, milestones, health, loss and business, stage by stage." onPress={() => router.push(me ? "/life" : "/me")} />
       </View>
+      <FadeIn delay={500} style={{ marginTop: 28, gap: 8 }}>
+        <Text style={s.indexLabel}>The sky today</Text>
+        <Orrery height={wide ? 420 : 300} />
+      </FadeIn>
       <View style={s.footRow}>
         {me ? <Text style={s.foot} onPress={() => router.push("/me")} accessibilityRole="link">Edit your details</Text> : null}
         <Text style={s.foot} onPress={() => router.push("/about")} accessibilityRole="link">About, privacy and how this works</Text>
@@ -104,5 +118,6 @@ const s = StyleSheet.create({
   arrow: { color: C.ink, fontSize: 22, paddingHorizontal: 4 },
   footRow: { flexDirection: "row", justifyContent: "center", gap: 24, flexWrap: "wrap", paddingTop: 22 },
   foot: { color: C.mute, fontSize: 13, paddingVertical: 6 },
+  hint: { color: A.gold, fontSize: 14, paddingVertical: 4 },
   rule: { position: "absolute", left: 0, right: 0, bottom: -1, height: 1, backgroundColor: A.gold, transformOrigin: "left" } as object,
 });

@@ -33,7 +33,7 @@ export default function Open() {
     );
   }
 
-  const go = () => router.replace({ pathname: "/pull", params: { mode: "gift", sign, tier, sig, k: one(q.k), n, from, note } });
+  const go = () => router.replace({ pathname: "/pull", params: { mode: "gift", sign, tier, sig, k: one(q.k), n, from, note, l: one(q.l), b: one(q.b) } });
 
   return (
     <Page title="Lì xì">

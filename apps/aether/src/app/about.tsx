@@ -15,7 +15,7 @@ export default function About() {
       <Card title="Where the readings come from">
         <Text style={u.body}>Planet positions are calculated from real astronomy for your birth moment and for every day ahead. Numerology uses the Pythagorean system: your birth date and, if you give it, your full birth name. The same details always give the same reading.</Text>
         <Text style={u.body}>Lucky days weigh transits to your chart (and your project’s founding chart), Mercury, Venus and Mars retrogrades, the Moon’s phase and sign, the weekday’s planet and your personal day number.</Text>
-        <Text style={u.body}>The life course uses the four numerology pinnacles and the exact dates of Jupiter and Saturn returns, Saturn squares and oppositions, the Uranus, Neptune and Pluto cycles and your nodal returns.</Text>
+        <Text style={u.body}>Today’s basket: your sign’s element picks a family of nine xStocks, ranked by their real 24-hour move on Solana mainnet (via Jupiter). Your lucky number is your numerology personal day (birthday plus today’s date); stocks whose own number is in harmony with yours come first, and the top three are your basket. The tarot card is the Major Arcana of your lucky number.</Text>
       </Card>
       <Card title="Please read">
         <Text style={u.body}>Aether is for reflection and timing. It is not financial, medical or legal advice. Never invest money you can’t afford to lose because of a reading, and see a doctor for anything about your health.</Text>

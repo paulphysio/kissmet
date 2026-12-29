@@ -18,6 +18,10 @@ import { account, refreshBalance, useWallet } from "@/lib/wallet";
 import { A, C, F, H, RADIUS, tint } from "@/lib/theme";
 import { Pack3D } from "@/three/Pack3D";
 import { Relic3D } from "@/three/Relic3D";
+import { basketFromPick, readPick } from "@/lib/basket";
+import { TarotCard } from "@/components/tarot";
+import { useTrending } from "@/lib/trending";
+import { giftMemo, packMemo } from "@/lib/memo";
 
 type Phase = "pay" | "confirm" | "check" | "rip" | "reveal" | "error";
 
@@ -39,6 +43,8 @@ export default function PullScreen() {
   const sign = (SIGNS as readonly string[]).includes(one(q.sign)) ? (one(q.sign) as Sign) : "Leo";
   const tier = (TIERS as readonly number[]).includes(Number(one(q.tier))) ? (Number(one(q.tier)) as Tier) : 10;
   const gift = { sig: one(q.sig), kind: one(q.k) === "exact" ? "exact" : "sealed", nonce: one(q.n), from: one(q.from), note: one(q.note) };
+  // Today's basket and lucky number, from the packs page or the gift link. Older links have none.
+  const pick = readPick(sign, one(q.l), one(q.b));
 
   const wal = useWallet();
   const wide = useWide();
@@ -64,34 +70,34 @@ export default function PullScreen() {
     (async () => {
       if (mode === "practice") {
         const seed = sha256(utf8(`practice:${randomHex()}:${Date.now()}`));
-        const pull = drawPull(seed, sign, tier);
-        finish({ id: `practice-${pull.seed.slice(0, 16)}`, at: Date.now(), sign, tier, mode, pull, status: "kept" });
+        const pull = drawPull(seed, sign, tier, pick);
+        finish({ id: `practice-${pull.seed.slice(0, 16)}`, at: Date.now(), sign, tier, mode, pull, pick, status: "kept" });
         return;
       }
       if (mode === "paid") {
         const acc = account();
         if (!wal.wallet || !acc) throw new Error("Connect a wallet first.");
-        const memo = `aether:pack:${sign}:${tier}:${randomHex().slice(0, 12)}`;
+        const memo = packMemo(sign, tier, randomHex().slice(0, 12), pick);
         const sig = await pay(wal.wallet, acc, tier * LAMPORTS_PER_USD, memo);
         if (alive) setPhase("confirm");
         await confirm(sig);
         refreshBalance();
-        const pull = drawPull(seedFrom(b58decode(sig), sign, tier), sign, tier);
-        finish({ id: sig, at: Date.now(), sign, tier, mode, sig, memo, pull, status: "kept" });
+        const pull = drawPull(seedFrom(b58decode(sig), sign, tier), sign, tier, pick);
+        finish({ id: sig, at: Date.now(), sign, tier, mode, sig, memo, pull, pick, status: "kept" });
         return;
       }
       // A gift: check the payment on devnet, then draw from its signature.
       if (gift.sig) {
-        const memo = `aether:gift:${sign}:${tier}:${gift.kind}:${gift.nonce}`;
+        const memo = giftMemo(sign, tier, gift.kind as "sealed" | "exact", gift.nonce, pick);
         const chk = await checkPayment(gift.sig, memo, tier * LAMPORTS_PER_USD);
         if (!chk.ok) throw new Error(`This gift link didn’t check out: ${chk.reason}`);
         const seed = seedFrom(b58decode(gift.sig), sign, tier);
-        const pull = gift.kind === "exact" ? drawExact(seed, sign, tier) : drawPull(seed, sign, tier);
-        finish({ id: gift.sig, at: Date.now(), sign, tier, mode, sig: gift.sig, memo, kind: gift.kind as "sealed" | "exact", pull, status: "kept", from: gift.from || chk.from, note: gift.note });
+        const pull = gift.kind === "exact" ? drawExact(seed, sign, tier, pick) : drawPull(seed, sign, tier, pick);
+        finish({ id: gift.sig, at: Date.now(), sign, tier, mode, sig: gift.sig, memo, kind: gift.kind as "sealed" | "exact", pull, pick, status: "kept", from: gift.from || chk.from, note: gift.note });
       } else {
         const seed = sha256(utf8(`practice-gift:${gift.nonce}:${sign}:${tier}`));
-        const pull = gift.kind === "exact" ? drawExact(seed, sign, tier) : drawPull(seed, sign, tier);
-        finish({ id: `pgift-${gift.nonce}`, at: Date.now(), sign, tier, mode, kind: gift.kind as "sealed" | "exact", pull, status: "kept", from: gift.from, note: gift.note });
+        const pull = gift.kind === "exact" ? drawExact(seed, sign, tier, pick) : drawPull(seed, sign, tier, pick);
+        finish({ id: `pgift-${gift.nonce}`, at: Date.now(), sign, tier, mode, kind: gift.kind as "sealed" | "exact", pull, pick, status: "kept", from: gift.from, note: gift.note });
       }
     })().catch(fail);
     return () => { alive = false; };
@@ -99,7 +105,7 @@ export default function PullScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const again = () => router.replace({ pathname: "/pull", params: { mode: mode === "paid" ? "paid" : "practice", sign, tier: String(tier) } });
+  const again = () => router.replace({ pathname: "/pull", params: { mode: mode === "paid" ? "paid" : "practice", sign, tier: String(tier), ...(pick ? { l: String(pick.lucky), b: pick.basket.join(",") } : {}) } });
 
   return (
     <Page title={mode === "gift" ? "Lì xì" : `${sign} pack · $${tier}`} wide={wide && phase === "reveal"} resetKey={phase}>
@@ -187,6 +193,7 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
   // Paid pulls become real devnet test tokens, so there is nothing to "cash out" in the app.
   const tokenized = payoutOn && Boolean(cur.sig);
   const reduced = useReducedMotion();
+  const { moves } = useTrending();
   const [inV] = useState(() => new Animated.Value(reduced ? 1 : 0));
   const [sweepV] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -226,7 +233,7 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
           </View>
           <View style={s.badge}>
             <View style={s.tarot}><Text style={{ color: A.goldHi, fontSize: 13 }}>✦</Text></View>
-            <View style={{ gap: 2 }}><Text style={s.badgeTitle}>{pull.badge}</Text><Text style={p.small}>Soulbound tarot badge</Text></View>
+            <View style={{ gap: 2 }}><Text style={s.badgeTitle}>{pull.badge}</Text><Text style={p.small}>{cur.pick ? "Today’s card · soulbound badge" : "Soulbound tarot badge"}</Text></View>
           </View>
           <Animated.View pointerEvents="none" style={{ position: "absolute", top: -100, bottom: -100, width: 120, transform: [{ translateX: sweepV.interpolate({ inputRange: [0, 1], outputRange: [-200, 700] }) }, { rotate: "16deg" }] }}>
             <LinearGradient colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.08)", "rgba(255,255,255,0)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
@@ -276,14 +283,20 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
   );
 
   const tickers = pull.items.map((i) => i.ticker).join(" + ");
+  // Inside the envelope: the day's tarot card, with the stocks you got lit up. Older pulls had a relic instead.
+  const visual = (h: number, w: number) => cur.pick ? (
+    <View style={{ alignItems: "center", paddingVertical: 8 }}>
+      <TarotCard basket={basketFromPick(cur.sign, cur.pick, moves)} lucky={{ n: cur.pick.lucky, from: "birthday" }} pulled={pull.items.map((i) => i.ticker)} width={w} delay={reduced ? 0 : 200} footer={`Lucky number ${cur.pick.lucky} · your pull is lit`} />
+    </View>
+  ) : <Relic3D seed={pull.seed} rarity={pull.rarity} height={h} />;
   return wide ? (
     <View style={s.cols}>
       {/* On desktop the card sits on its own lit stage, like a piece in a vitrine. */}
       <View style={s.vitrine}>
         <LinearGradient colors={[tint(color, 0.1), "rgba(255,255,255,0.012)", "rgba(0,0,0,0)"]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
         <Corners />
-        <Relic3D seed={pull.seed} rarity={pull.rarity} height={330} />
-        <Text style={[p.tag, { color: C.faint, marginBottom: 18 }]}>Relic · generated from seed {pull.seed.slice(0, 10)}…</Text>
+        {visual(330, 300)}
+        <Text style={[p.tag, { color: C.faint, marginBottom: 18, marginTop: 10 }]}>{cur.pick ? "Today’s card · drawn from your basket" : `Relic · generated from seed ${pull.seed.slice(0, 10)}…`}</Text>
         <View style={{ width: "100%", maxWidth: 420 }}>{card}</View>
       </View>
       <View style={{ flex: 1, gap: 22, paddingTop: 28 }}>
@@ -295,7 +308,7 @@ function Reveal({ saved, onAgain, wide }: { saved: SavedPull; onAgain?: () => vo
       </View>
     </View>
   ) : (
-    <View style={{ gap: 18 }}><Relic3D seed={pull.seed} rarity={pull.rarity} height={260} />{card}{actions}</View>
+    <View style={{ gap: 18 }}>{visual(260, 270)}{card}{actions}</View>
   );
 }
 

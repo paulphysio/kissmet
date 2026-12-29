@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Sign } from "@kissmet/engine";
 import type { Pull, Tier } from "./gacha";
+import type { Pick } from "./basket";
 import type { Token } from "./payout";
 
 export type PullMode = "paid" | "practice" | "gift";
@@ -20,6 +21,8 @@ export interface SavedPull {
   /** Gifts: a sealed pull or an exact amount. */
   kind?: "sealed" | "exact";
   pull: Pull;
+  /** Today's basket and lucky number the pull was drawn from, when it had one. */
+  pick?: Pick | null;
   status: "kept" | "cashed";
   /** For gifts: who sent it and their note. */
   from?: string;

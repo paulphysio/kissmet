@@ -12,6 +12,8 @@ import { confirm, LAMPORTS_PER_USD, pay, TREASURY } from "@/lib/solana";
 import { account, refreshBalance, useWallet } from "@/lib/wallet";
 import { A, C, F, H } from "@/lib/theme";
 import { Pack3D } from "@/three/Pack3D";
+import { giftMemo } from "@/lib/memo";
+import { useToday } from "@/lib/trending";
 
 const SITE = "https://physionerdy-aether.expo.app";
 const nonce = () => Array.from({ length: 6 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0")).join("");
@@ -29,11 +31,13 @@ export default function Gift() {
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
   const canPay = Boolean(wal.address && wal.wallet && TREASURY);
+  // The gift carries today's basket for the chosen sign, with your lucky number.
+  const { pick } = useToday(sign);
 
   const make = async (paid: boolean) => {
     setErr(""); setCopied(false);
     const n = nonce();
-    const params: Record<string, string> = { s: sign, t: String(tier), k: kind, n };
+    const params: Record<string, string> = { s: sign, t: String(tier), k: kind, n, l: String(pick.lucky), b: pick.basket.join(",") };
     if (to.trim()) params.to = to.trim().slice(0, 40);
     if (note.trim()) params.note = note.trim().slice(0, 140);
     try {
@@ -41,7 +45,7 @@ export default function Gift() {
         const acc = account();
         if (!wal.wallet || !acc) throw new Error("Connect a wallet first.");
         setBusy("Approve in your wallet…");
-        const sig = await pay(wal.wallet, acc, tier * LAMPORTS_PER_USD, `aether:gift:${sign}:${tier}:${kind}:${n}`);
+        const sig = await pay(wal.wallet, acc, tier * LAMPORTS_PER_USD, giftMemo(sign, tier, kind, n, pick));
         setBusy("Confirming on devnet…");
         await confirm(sig);
         refreshBalance();

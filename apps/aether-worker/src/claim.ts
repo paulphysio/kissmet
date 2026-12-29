@@ -1,34 +1,13 @@
 // Pure checks for a claim: what was paid, what it buys, and who gets it. No network here.
-import type { Sign } from "@kissmet/engine";
-import { SIGN_CARD } from "../../aether/src/lib/card2027";
-import { BADGES, drawExact, drawPull, seedFrom, tokenAmount, TIERS, type Pull, type Tier } from "../../aether/src/lib/gacha";
+import { drawExact, drawPull, seedFrom, tokenAmount, type Pull } from "../../aether/src/lib/gacha";
+// The sign, pack size and today's basket come from the memo, never from the request.
+import { parseMemo, type Memo } from "../../aether/src/lib/memo";
 import { b58decode } from "../../aether/src/lib/solana";
+
+export { parseMemo, type Memo };
 
 /** Same price the app charges: $1 = 0.01 devnet SOL. */
 export const LAMPORTS_PER_USD = 10_000_000;
-
-export type Memo =
-  | { kind: "pack"; sign: Sign; tier: Tier }
-  | { kind: "gift"; sign: Sign; tier: Tier; gift: "sealed" | "exact" };
-
-const SIGNS = Object.keys(SIGN_CARD) as Sign[];
-const isSign = (s: string): s is Sign => (SIGNS as string[]).includes(s);
-const isTier = (n: number): n is Tier => (TIERS as readonly number[]).includes(n);
-
-/** Reads an Aether memo. The sign and pack size come from here, never from the request. */
-export function parseMemo(m: string): Memo | null {
-  const pack = /^aether:pack:([A-Za-z]+):(\d+):[0-9a-f]{12}$/.exec(m);
-  if (pack) {
-    const tier = Number(pack[2]);
-    return isSign(pack[1]) && isTier(tier) ? { kind: "pack", sign: pack[1], tier } : null;
-  }
-  const gift = /^aether:gift:([A-Za-z]+):(\d+):(sealed|exact):[0-9a-f]{12}$/.exec(m);
-  if (gift) {
-    const tier = Number(gift[2]);
-    return isSign(gift[1]) && isTier(tier) ? { kind: "gift", sign: gift[1], tier, gift: gift[3] as "sealed" | "exact" } : null;
-  }
-  return null;
-}
 
 /** The bits of a jsonParsed getTransaction result we read. */
 export interface ParsedTx {
@@ -59,7 +38,7 @@ export function readPayment(tx: ParsedTx | null, treasury: string): Paid {
 /** The same pull the app showed: it is worked out from the payment signature. */
 export function pullFor(sig: string, what: Memo): Pull {
   const seed = seedFrom(b58decode(sig), what.sign, what.tier);
-  return what.kind === "gift" && what.gift === "exact" ? drawExact(seed, what.sign, what.tier) : drawPull(seed, what.sign, what.tier);
+  return what.kind === "gift" && what.gift === "exact" ? drawExact(seed, what.sign, what.tier, what.pick) : drawPull(seed, what.sign, what.tier, what.pick);
 }
 
 export interface Mints { stocks: Record<string, string>; badges: Record<string, string> }

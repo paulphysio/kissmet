@@ -7,6 +7,7 @@ import bs58 from "bs58";
 import { payoutLines, pullFor, readPayment, isSig, type Line, type Mints, type ParsedTx } from "./claim";
 import { Ledger, type Claim, type LedgerOp } from "./ledger";
 import { payoutTx } from "./tx";
+import { trending } from "./trending";
 import mintsJson from "./mints.json";
 
 export { Ledger };
@@ -163,6 +164,7 @@ export default {
       return json({ ok: true, service: "aether-payout", cluster: "devnet", rpc: env.RPC_URL ? "private" : "public", treasury: env.TREASURY, minter: env.MINTER, ready: Boolean(env.MINTER_SECRET) && Object.keys(MINTS.stocks).length > 0, stocks: Object.keys(MINTS.stocks).length, badges: Object.keys(MINTS.badges).length });
     }
     if (req.method === "GET" && url.pathname === "/mints") return json(MINTS);
+    if (req.method === "GET" && url.pathname === "/trending") return trending(req, CORS);
     if (req.method === "POST" && url.pathname === "/claim") {
       try { return await claim(req, env); } catch (e) {
         console.error("claim failed", e instanceof Error ? `${e.name}: ${e.message}` : e);

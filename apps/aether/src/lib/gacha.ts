@@ -4,6 +4,7 @@
 import type { Sign } from "@kissmet/engine";
 import { SIGN_CARD } from "./card2027";
 import { hex, sha256, utf8 } from "./sha256";
+import type { Pick } from "./basket";
 
 export type Rarity = "Common" | "Rare" | "Epic" | "Legend";
 export const TIERS = [10, 25, 50] as const;
@@ -66,7 +67,8 @@ export function seedFrom(sigBytes: Uint8Array, sign: Sign, tier: Tier): Uint8Arr
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
-export function drawPull(seed: Uint8Array, sign: Sign, tier: Tier): Pull {
+/** A pull. With a pick (today's basket and lucky number), the stocks come from the basket and the badge is the day's card. */
+export function drawPull(seed: Uint8Array, sign: Sign, tier: Tier, pick?: Pick | null): Pull {
   const r = stream(seed);
   const roll = r();
   let acc = 0;
@@ -74,7 +76,7 @@ export function drawPull(seed: Uint8Array, sign: Sign, tier: Tier): Pull {
   const scale = tier / 10;
   const total = cents((o.lo + (o.hi - o.lo) * r() ** o.k) * scale);
 
-  const pool = poolFor(sign);
+  const pool = pick?.basket.length ? pick.basket : poolFor(sign);
   const n = o.items[0] + Math.floor(r() * (o.items[1] - o.items[0] + 1));
   const picks: string[] = [];
   while (picks.length < Math.min(n, pool.length)) {
@@ -87,18 +89,21 @@ export function drawPull(seed: Uint8Array, sign: Sign, tier: Tier): Pull {
   const items = picks.map((ticker, i) => ({ ticker, usd: cents((total * weights[i]) / wsum) }));
   items[0].usd = cents(total - items.slice(1).reduce((s, x) => s + x.usd, 0));
 
-  return { rarity: o.rarity, total, items, badge: BADGES[Math.floor(r() * BADGES.length)], seed: hex(seed) };
+  const drawn = BADGES[Math.floor(r() * BADGES.length)];
+  return { rarity: o.rarity, total, items, badge: pick ? BADGES[pick.lucky] : drawn, seed: hex(seed) };
 }
 
 /** An exact-amount gift: no rarity roll, the full tier value in the sign's stocks. */
-export function drawExact(seed: Uint8Array, sign: Sign, tier: Tier): Pull {
+export function drawExact(seed: Uint8Array, sign: Sign, tier: Tier, pick?: Pick | null): Pull {
   const r = stream(seed);
-  const pool = poolFor(sign);
+  const pool = pick?.basket.length ? pick.basket : poolFor(sign);
   const a = pool[Math.floor(r() * pool.length)];
   let b = pool[Math.floor(r() * pool.length)];
   if (b === a) b = pool[(pool.indexOf(a) + 1) % pool.length];
   const first = cents(tier * 0.6);
-  return { rarity: "Common", total: tier, items: [{ ticker: a, usd: first }, { ticker: b, usd: cents(tier - first) }], badge: BADGES[Math.floor(r() * BADGES.length)], seed: hex(seed) };
+  const drawn = BADGES[Math.floor(r() * BADGES.length)];
+  const items = a === b ? [{ ticker: a, usd: tier }] : [{ ticker: a, usd: first }, { ticker: b, usd: cents(tier - first) }];
+  return { rarity: "Common", total: tier, items, badge: pick ? BADGES[pick.lucky] : drawn, seed: hex(seed) };
 }
 
 export const CASH_OUT_FEE = 0.01;

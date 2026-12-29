@@ -8,6 +8,7 @@ import { Card, Em, FadeIn, H1, Page, Rows, u } from "@/components/ui";
 import { Ghost, MONO, OddsPanel } from "@/components/packs";
 import { drawExact, drawPull, EV, seedFrom } from "@/lib/gacha";
 import { findPull, usePulls } from "@/lib/pulls";
+import { parseMemo } from "@/lib/memo";
 import { b58decode, checkPayment, explorerTx, LAMPORTS_PER_USD } from "@/lib/solana";
 import { A, C } from "@/lib/theme";
 
@@ -22,7 +23,9 @@ export default function Verify() {
   let redraw: "match" | "mismatch" | null = null;
   if (sp?.sig) {
     const seed = seedFrom(b58decode(sp.sig), sp.sign, sp.tier);
-    const again = sp.kind === "exact" ? drawExact(seed, sp.sign, sp.tier) : drawPull(seed, sp.sign, sp.tier);
+    // The basket comes from the memo the payment carried, the same way the payout server reads it.
+    const pick = sp.memo ? parseMemo(sp.memo)?.pick ?? null : sp.pick ?? null;
+    const again = sp.kind === "exact" ? drawExact(seed, sp.sign, sp.tier, pick) : drawPull(seed, sp.sign, sp.tier, pick);
     redraw = JSON.stringify(again) === JSON.stringify(sp.pull) ? "match" : "mismatch";
   }
 
@@ -42,7 +45,7 @@ export default function Verify() {
       <FadeIn><H1>How pulls <Em>stay fair.</Em></H1></FadeIn>
       <Card title="The method" delay={60}>
         <Rows rows={[
-          { title: "1. You pay first", text: "Your payment goes on devnet with a memo naming the sign, the pack size and a random code." },
+          { title: "1. You pay first", text: "Your payment goes on devnet with a memo naming the sign, the pack size, a random code, your lucky number and today's three stocks." },
           { title: "2. The signature is the dice", text: "Once it’s confirmed, the seed is SHA-256 of the transaction signature plus the sign and pack size. Nobody, us included, knows the signature before your wallet signs." },
           { title: "3. Anyone can re-run it", text: "The same seed always gives the same pull. The odds below never change, and are the same for every sign." },
         ]} />
