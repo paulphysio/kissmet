@@ -2,6 +2,23 @@
 <html lang="%LANG_ISO_CODE%">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // After a new deploy, a page kept in the browser's cache asks for code
+      // files that no longer exist; the host answers with this page instead,
+      // which fails to run and leaves the screen blank. Reload once, fresh.
+      (function () {
+        var KEY = "aether.reloaded";
+        window.addEventListener("error", function (e) {
+          var file = (e && e.filename) || (e && e.target && e.target.src) || "";
+          if (String(file).indexOf("/_expo/static/js/") < 0) return;
+          try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, "1"); } catch (_) { return; }
+          location.replace(location.pathname + (location.search ? location.search + "&" : "?") + "fresh=" + Date.now() + location.hash);
+        }, true);
+        window.addEventListener("load", function () {
+          setTimeout(function () { try { sessionStorage.removeItem(KEY); } catch (_) {} }, 15000);
+        });
+      })();
+    </script>
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
